@@ -3,6 +3,7 @@ package uk.gov.di.authentication.local;
 import software.amazon.awssdk.services.kms.model.KeyUsageType;
 import uk.gov.di.authentication.local.initialisers.KmsInitialiser;
 import uk.gov.di.authentication.local.initialisers.ParameterInitialiser;
+import uk.gov.di.authentication.local.initialisers.S3Initialiser;
 import uk.gov.di.authentication.local.initialisers.SecretsInitialiser;
 import uk.gov.di.authentication.local.initialisers.SqsInitialiser;
 
@@ -59,5 +60,10 @@ public class App {
         sqsInitialiser.createQueue("local-experian-phone-checker-queue");
         sqsInitialiser.createQueue("local-pending-email-check-queue");
         sqsInitialiser.createQueue("local-txma-audit-queue");
+
+        // Set up localstack S3 buckets
+        var s3Initialiser = new S3Initialiser();
+        s3Initialiser.createBucket("local-ad-jwks");
+        s3Initialiser.createBucket("local-amc-jwks");
     }
 }
