@@ -50,6 +50,9 @@ public class App {
         kmsInitialiser.createKey("alias/local-mfa-reset-jar-signing-key", KeyUsageType.SIGN_VERIFY);
         kmsInitialiser.createKey(
                 "alias/local-auth-to-account-data-signing-key", KeyUsageType.SIGN_VERIFY);
+        kmsInitialiser.createKey("alias/local-auth-to-amc-signing-key", KeyUsageType.SIGN_VERIFY);
+        kmsInitialiser.createKey(
+                "alias/local-auth-to-account-management-signing-key", KeyUsageType.SIGN_VERIFY);
 
         // Set up localstack SQS queues
         //
