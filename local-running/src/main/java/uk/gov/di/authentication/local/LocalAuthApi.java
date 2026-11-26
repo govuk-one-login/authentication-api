@@ -7,6 +7,7 @@ import uk.gov.di.authentication.accountdata.lambda.VerifyPasswordHandler;
 import uk.gov.di.authentication.external.lambda.TokenHandler;
 import uk.gov.di.authentication.external.lambda.UserInfoHandler;
 import uk.gov.di.authentication.frontendapi.lambda.AMCAuthorizeHandler;
+import uk.gov.di.authentication.frontendapi.lambda.AMCCallbackHandler;
 import uk.gov.di.authentication.frontendapi.lambda.AccountInterventionsHandler;
 import uk.gov.di.authentication.frontendapi.lambda.AccountRecoveryHandler;
 import uk.gov.di.authentication.frontendapi.lambda.AuthenticationAuthCodeHandler;
@@ -69,6 +70,8 @@ public class LocalAuthApi {
                             config.routes.post("/mfa", handlerFor(new MfaHandler()));
                             config.routes.post(
                                     "/amc-authorize", handlerFor(new AMCAuthorizeHandler()));
+                            config.routes.post(
+                                    "/amc-callback", handlerFor(new AMCCallbackHandler()));
                             config.routes.post(
                                     "/mfa-reset-authorize",
                                     handlerFor(new MfaResetAuthorizeHandler()));
