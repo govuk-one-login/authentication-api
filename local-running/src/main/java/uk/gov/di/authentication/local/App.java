@@ -1,6 +1,8 @@
 package uk.gov.di.authentication.local;
 
 import software.amazon.awssdk.services.kms.model.KeyUsageType;
+import uk.gov.di.authentication.frontendapi.lambda.ADJWKSHandler;
+import uk.gov.di.authentication.frontendapi.lambda.AMCJWKSHandler;
 import uk.gov.di.authentication.local.initialisers.KmsInitialiser;
 import uk.gov.di.authentication.local.initialisers.ParameterInitialiser;
 import uk.gov.di.authentication.local.initialisers.S3Initialiser;
@@ -68,5 +70,12 @@ public class App {
         var s3Initialiser = new S3Initialiser();
         s3Initialiser.createBucket("local-ad-jwks");
         s3Initialiser.createBucket("local-amc-jwks");
+
+        // Create the JWKS endpoints in the S3 buckets
+        //
+        // These handlers are not attached to endpoints so must be
+        // invoked manually during initialisation
+        new ADJWKSHandler().handleRequest(null, null);
+        new AMCJWKSHandler().handleRequest(null, null);
     }
 }
