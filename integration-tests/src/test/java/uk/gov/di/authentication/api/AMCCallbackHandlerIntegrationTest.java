@@ -174,7 +174,6 @@ class AMCCallbackHandlerIntegrationTest extends ApiGatewayHandlerIntegrationTest
                         .withHeader("client-session-id", equalTo(CLIENT_SESSION_ID))
                         .withHeader("txma-audit-encoded", equalTo(ENCODED_DEVICE_INFORMATION))
                         .withHeader("x-forwarded-for", equalTo(IP_ADDRESS))
-                        .withHeader("user-language", equalTo("en"))
                         .withFormParam("grant_type", equalTo("authorization_code"))
                         .withFormParam("code", equalTo(AUTH_CODE))
                         .withFormParam(
@@ -190,7 +189,6 @@ class AMCCallbackHandlerIntegrationTest extends ApiGatewayHandlerIntegrationTest
                         .withHeader("client-session-id", equalTo(CLIENT_SESSION_ID))
                         .withHeader("txma-audit-encoded", equalTo(ENCODED_DEVICE_INFORMATION))
                         .withHeader("x-forwarded-for", equalTo(IP_ADDRESS))
-                        .withHeader("user-language", equalTo("en"))
                         .withHeader(
                                 "Authorization", containing("Bearer %s".formatted(ACCESS_TOKEN))));
 
