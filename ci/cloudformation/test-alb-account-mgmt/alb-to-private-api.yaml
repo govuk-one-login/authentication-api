@@ -26,11 +26,11 @@ Resources:
     Type: AWS::CertificateManager::Certificate
     Condition: IsDevAccount
     Properties:
-      DomainName: !Sub "${SubDomain}.authdev2.dev.account.gov.uk"
+      DomainName: !Sub "${SubDomain}.signin.dev.account.gov.uk"
       ValidationMethod: DNS
       DomainValidationOptions:
-        - DomainName: !Sub "${SubDomain}.authdev2.dev.account.gov.uk"
-          HostedZoneId: Z0150260NL8JWTP2R1YQ
+        - DomainName: !Sub "${SubDomain}.signin.dev.account.gov.uk"
+          HostedZoneId: Z07405851J4NJYGEP1PS7
       Tags:
         - Key: Name
           Value: !Sub "${AWS::StackName}-certificate"
@@ -42,8 +42,8 @@ Resources:
     Type: AWS::Route53::RecordSet
     Condition: IsDevAccount
     Properties:
-      HostedZoneId: Z0150260NL8JWTP2R1YQ
-      Name: !Sub "${SubDomain}.authdev2.dev.account.gov.uk"
+      HostedZoneId: Z07405851J4NJYGEP1PS7
+      Name: !Sub "${SubDomain}.signin.dev.account.gov.uk"
       Type: A
       AliasTarget:
         DNSName: !GetAtt ApplicationLoadBalancer.DNSName

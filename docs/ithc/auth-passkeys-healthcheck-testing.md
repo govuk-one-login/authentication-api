@@ -78,7 +78,7 @@ curl -X POST \
     -H "Content-Type: application/json" \
     -H "x-api-key: <api-key>" \
     -d '{ <jsonbody> }' \
-    http://auth-test-alb-alb-1869347301.eu-west-2.elb.amazonaws.com/<env>/<path>
+    http://test-alb.signin.dev.account.gov.uk/<env>/<path>
 ```
 
 API IDs:
@@ -100,19 +100,19 @@ Retrieve the API key 'authdev3-di-auth-internal-api-key' from the [AWS Console f
 
 #### Internal API Endpoints in scope
 
-| Environment | Path                       | Method | ALB Path                                                                                           |
-| ----------- | -------------------------- | ------ | -------------------------------------------------------------------------------------------------- |
-| authdev3    | /amc-authorize             | POST   | http://auth-test-alb-alb-1869347301.eu-west-2.elb.amazonaws.com/authdev3/amc-authorize             |
-| authdev3    | /amc-callback              | POST   | http://auth-test-alb-alb-1869347301.eu-west-2.elb.amazonaws.com/authdev3/amc-callback              |
-| authdev3    | /.well-known/amc-jwks.json | GET    | http://auth-test-alb-alb-1869347301.eu-west-2.elb.amazonaws.com/authdev3/.well-known/amc-jwks.json |
-| authdev3    | /start-passkey-assertion   | POST   | http://auth-test-alb-alb-1869347301.eu-west-2.elb.amazonaws.com/authdev3/start-passkey-assertion   |
-| authdev3    | /finish-passkey-assertion  | POST   | http://auth-test-alb-alb-1869347301.eu-west-2.elb.amazonaws.com/authdev3/finish-passkey-assertion  |
-| authdev3    | /userinfo                  | GET    | http://auth-test-alb-alb-1869347301.eu-west-2.elb.amazonaws.com/authdev3/userinfo                  |
+| Environment | Path                       | Method | ALB Path                                                                     |
+| ----------- | -------------------------- | ------ | ---------------------------------------------------------------------------- |
+| authdev3    | /amc-authorize             | POST   | http://test-alb.signin.dev.account.gov.uk/authdev3/amc-authorize             |
+| authdev3    | /amc-callback              | POST   | http://test-alb.signin.dev.account.gov.uk/authdev3/amc-callback              |
+| authdev3    | /.well-known/amc-jwks.json | GET    | http://test-alb.signin.dev.account.gov.uk/authdev3/.well-known/amc-jwks.json |
+| authdev3    | /start-passkey-assertion   | POST   | http://test-alb.signin.dev.account.gov.uk/authdev3/start-passkey-assertion   |
+| authdev3    | /finish-passkey-assertion  | POST   | http://test-alb.signin.dev.account.gov.uk/authdev3/finish-passkey-assertion  |
+| authdev3    | /userinfo                  | GET    | http://test-alb.signin.dev.account.gov.uk/authdev3/userinfo                  |
 
 #### Internal API curl commands
 
 ```bash
-export ALB_URL="http://auth-test-alb-alb-1869347301.eu-west-2.elb.amazonaws.com/authdev3"
+export ALB_URL="http://test-alb.signin.dev.account.gov.uk/authdev3"
 export API_KEY="<retrieve from AWS Console - see above>"
 export HOST="y3s69ubaz5.execute-api.eu-west-2.amazonaws.com"
 export SESSION_ID="<session-id>"
@@ -196,10 +196,10 @@ See [AM API testing using curl](https://github.com/govuk-one-login/authenticatio
 
 #### Account Management API Endpoints in scope
 
-| Environment | Path                                              | Method | ALB Path                                                                                                                   |
-| ----------- | ------------------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------- |
-| authdev3    | v1/passkeys/{publicSubjectId}                     | GET    | http://auth-test-alb-alb-1869347301.eu-west-2.elb.amazonaws.com/authdev3/v1/passkeys/{publicSubjectId}                     |
-| authdev3    | v1/passkeys/{publicSubjectId}/{passkeyIdentifier} | DELETE | http://auth-test-alb-alb-1869347301.eu-west-2.elb.amazonaws.com/authdev3/v1/passkeys/{publicSubjectId}/{passkeyIdentifier} |
+| Environment | Path                                              | Method | ALB Path                                                                                             |
+| ----------- | ------------------------------------------------- | ------ | ---------------------------------------------------------------------------------------------------- |
+| authdev3    | v1/passkeys/{publicSubjectId}                     | GET    | http://test-alb.signin.dev.account.gov.uk/authdev3/v1/passkeys/{publicSubjectId}                     |
+| authdev3    | v1/passkeys/{publicSubjectId}/{passkeyIdentifier} | DELETE | http://test-alb.signin.dev.account.gov.uk/authdev3/v1/passkeys/{publicSubjectId}/{passkeyIdentifier} |
 
 #### Account Management API Passkeys endpoint testing
 
@@ -213,7 +213,7 @@ Using the ALB format.
 - The "public_subject_id" in 'User Info response' will be a path parameter when calling the APIs
 
 ```bash
-export BASE_URL="http://auth-test-alb-alb-1869347301.eu-west-2.elb.amazonaws.com/authdev3"
+export BASE_URL="http://test-alb.signin.dev.account.gov.uk/authdev3"
 export AUTH_TOKEN="eyJraWQiOiJkM2NlMmM1NTk3OTIyYTg4M2UzYWQ0MzE4YzJlMmM4YWQ1MjFlZjY4NDIyNzY3OWZlNDVjMTVjNGMyZmE3OGFiIiwiYWxnIjoiRVMyNTYifQ.eyJzdWIiOiJ1cm46ZmRjOmdvdi51azoyMDIyOjI4WVM5VlZyRVNyekkzNGljaWdQdnhuWFFTTDdMUUozaDZlNzJxMFVnQnMiLCJzY29wZSI6WyJvcGVuaWQiLCJlbWFpbCIsInBob25lIiwiYW0iXSwiaXNzIjoiaHR0cHM6Ly9vaWRjLmF1dGhkZXYzLmRldi5hY2NvdW50Lmdvdi51ay8iLCJleHAiOjE3ODA1MDEyMzgsImlhdCI6MTc4MDUwMTA1OCwiY2xpZW50X2lkIjoiZnZXb3B4RUVDb0FoZFU3dVRZcXRGMjhndWVBcGdpb3ciLCJqdGkiOiJiZGU5YzVkNi1jMmQ5LTQ1YzQtYTRjMS1mZjk4NzZlZTFhNDgiLCJzaWQiOiJtZ3VrWDhZUmlaeElGbHlFS3VCQmlxTGNBcGsifQ.M1AjTv-88CL45_2RTxRlI6cPNr8Ykvzu2Q1wTivnmzsrX9iRD2bnQDnkpteTFnGeGJ9yjXfwqug8HVaFXL27LQ"
 export PUBLIC_SUBJECT_ID="-deRzccLWy8DTp8mWVv5GkEhAVUb-UvZWXb0GrcQmpA"
 export PASSKEY_ID="your-passkey-identifier"
@@ -249,12 +249,12 @@ and a `Host` header for routing, or by logging in to the [Authdev 3 RP Stub](htt
 
 #### Data API Endpoints in scope
 
-| Environment | Path                                                            | Method | ALB Path                                                                                                                                |
-| ----------- | --------------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| authdev3    | /accounts/{publicSubjectId}/authenticators/passkeys             | GET    | http://auth-test-alb-alb-1869347301.eu-west-2.elb.amazonaws.com/authdev3/accounts/{publicSubjectId}/authenticators/passkeys             |
-| authdev3    | /accounts/{publicSubjectId}/authenticators/passkeys             | POST   | http://auth-test-alb-alb-1869347301.eu-west-2.elb.amazonaws.com/authdev3/accounts/{publicSubjectId}/authenticators/passkeys             |
-| authdev3    | /accounts/{publicSubjectId}/authenticators/passkeys/{passkeyId} | DELETE | http://auth-test-alb-alb-1869347301.eu-west-2.elb.amazonaws.com/authdev3/accounts/{publicSubjectId}/authenticators/passkeys/{passkeyId} |
-| authdev3    | /accounts/{publicSubjectId}/authenticators/passkeys/{passkeyId} | PATCH  | http://auth-test-alb-alb-1869347301.eu-west-2.elb.amazonaws.com/authdev3/accounts/{publicSubjectId}/authenticators/passkeys/{passkeyId} |
+| Environment | Path                                                            | Method | ALB Path                                                                                                          |
+| ----------- | --------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------- |
+| authdev3    | /accounts/{publicSubjectId}/authenticators/passkeys             | GET    | http://test-alb.signin.dev.account.gov.uk/authdev3/accounts/{publicSubjectId}/authenticators/passkeys             |
+| authdev3    | /accounts/{publicSubjectId}/authenticators/passkeys             | POST   | http://test-alb.signin.dev.account.gov.uk/authdev3/accounts/{publicSubjectId}/authenticators/passkeys             |
+| authdev3    | /accounts/{publicSubjectId}/authenticators/passkeys/{passkeyId} | DELETE | http://test-alb.signin.dev.account.gov.uk/authdev3/accounts/{publicSubjectId}/authenticators/passkeys/{passkeyId} |
+| authdev3    | /accounts/{publicSubjectId}/authenticators/passkeys/{passkeyId} | PATCH  | http://test-alb.signin.dev.account.gov.uk/authdev3/accounts/{publicSubjectId}/authenticators/passkeys/{passkeyId} |
 
 #### Testing via ALB (development environments)
 
@@ -272,7 +272,7 @@ export PUBLIC_SUBJECT_ID="-deRzccLWy8DTp8mWVv5GkEhAVUb-UvZWXb0GrcQmpA"
 export PASSKEY_ID="1234-5678"
 export API_ID="5ctgxqnq37"
 export ENVIRONMENT="authdev3"
-export ALB_URL="http://auth-test-alb-alb-1869347301.eu-west-2.elb.amazonaws.com"
+export ALB_URL="http://test-alb.signin.dev.account.gov.uk"
 export AD_API_TOKEN="<from account_data_api_access_token>"
 ```
 
