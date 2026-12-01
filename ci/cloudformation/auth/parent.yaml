@@ -693,7 +693,7 @@ Mappings:
       argon2MemoryInKibibytes: "32768"
       argon2Iterations: "2"
       argon2Parallelism: "1"
-      passwordRehashOnLoginEnabled: "false"
+      passwordRehashOnLoginEnabled: "true"
       relyingPartyId: integration.account.gov.uk
       notifyApiKey: "{{resolve:secretsmanager:/deploy/integration/notify_api_key}}"
       passkeyPromptSuppressionInMinutes: 10080
