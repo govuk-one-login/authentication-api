@@ -43,6 +43,8 @@ public enum CloudwatchMetrics {
     AMC_FAILURE_GETTING_AUTHORISATION("AMCFailureGettingAuthorisation"),
     PASSKEY_DELETION_SUCCESSFUL("PasskeyDeletionSuccessful"),
     PASSKEY_DELETION_FAILED("PasskeyDeletionFailed"),
+    SELF_SERVE_ACCOUNT_DELETION_SUCCESSFUL("SelfServeAccountDeletionSuccessful"),
+    SELF_SERVE_ACCOUNT_DELETION_FAILED("SelfServeAccountDeletionFailed"),
     PASSWORD_REHASH_COMPLETED("PasswordRehashCompleted"),
     AUTH_CODE_ISSUED("AuthCodeIssued"),
     ENHANCED_AUTH_CODE_BLOCKED("EnhancedAuthCodeBlocked"),
