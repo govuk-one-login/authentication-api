@@ -393,15 +393,13 @@ Resources:
     Type: AWS::EC2::SecurityGroup
     Properties:
       GroupDescription: Lambda Security Group permissions ruleset
-      VpcId:
-        Fn::ImportValue: !Sub ${VpcStackName}-VpcId
+      VpcId: !ImportValue "vpc-VpcId" # Hardcoded VPC name for legacy VPC
       SecurityGroupEgress:
         - Description: Allow outbound traffic to vpc endpoints
           IpProtocol: tcp
           FromPort: 443
           ToPort: 443
-          DestinationSecurityGroupId:
-            Fn::ImportValue: !Sub ${VpcStackName}-AWSServicesEndpointSecurityGroupId
+          DestinationSecurityGroupId: !ImportValue "vpc-AWSServicesEndpointSecurityGroupId" # Hardcoded VPC name for legacy VPC
         - Description: Allow outbound traffic to elasticache
           IpProtocol: tcp
           FromPort: 6379
