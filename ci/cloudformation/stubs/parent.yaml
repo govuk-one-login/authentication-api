@@ -132,6 +132,19 @@ Conditions:
     - !Equals [!Ref Environment, "build"]
     - !Equals [!Ref Environment, "dev"]
 
+  SwitchToSpokeVpc:
+    !Or [
+      !And [
+        !Condition UseSubEnvironment,
+        !Or [
+          !Equals [!Ref SubEnvironment, "authdev1"],
+          !Equals [!Ref SubEnvironment, "authdev2"],
+          !Equals [!Ref SubEnvironment, "authdev3"],
+        ],
+      ],
+      !Equals [!Ref Environment, "dev"],
+    ]
+
 Mappings:
   EnvironmentConfiguration:
     authdev1:
@@ -377,6 +390,30 @@ Resources:
         ]
 
   LambdaSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Lambda Security Group permissions ruleset
+      VpcId:
+        Fn::ImportValue: !Sub ${VpcStackName}-VpcId
+      SecurityGroupEgress:
+        - Description: Allow outbound traffic to vpc endpoints
+          IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          DestinationSecurityGroupId:
+            Fn::ImportValue: !Sub ${VpcStackName}-AWSServicesEndpointSecurityGroupId
+        - Description: Allow outbound traffic to elasticache
+          IpProtocol: tcp
+          FromPort: 6379
+          ToPort: 6379
+          CidrIp: 10.0.0.0/16
+        - DestinationPrefixListId: pl-b3a742da # See https://docs.aws.amazon.com/vpc/latest/userguide/working-with-aws-managed-prefix-lists.html
+          Description: Allow outgoing HTTPS requests to AWS DynamoDB route from security group
+          IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+
+  LambdaSecurityGroupSpokeVpc:
     Type: AWS::EC2::SecurityGroup
     Properties:
       GroupDescription: Lambda Security Group permissions ruleset
