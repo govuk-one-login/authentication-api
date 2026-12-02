@@ -11,7 +11,11 @@ Resources:
       EndpointConfiguration:
         Type: PRIVATE
         VPCEndpointIds:
-          - Fn::ImportValue: !Sub "${VpcStackName}-ExecuteApiGatewayEndpointId"
+          - Fn::ImportValue: vpc-ExecuteApiGatewayEndpointId # Hardcoded VPC name for legacy VPC
+          - Fn::If:
+              - SwitchToSpokeVpc
+              - Fn::ImportValue: !Sub "${VpcStackName}-ExecuteApiGatewayEndpointId"
+              - !Ref AWS::NoValue
           - !If
             - AddOldAuthApiVpcEndpointId
             - !FindInMap [
@@ -36,7 +40,11 @@ Resources:
               Condition:
                 StringNotEquals:
                   aws:SourceVpce:
-                    - Fn::ImportValue: !Sub "${VpcStackName}-ExecuteApiGatewayEndpointId"
+                    - Fn::ImportValue: vpc-ExecuteApiGatewayEndpointId # Hardcoded VPC name for legacy VPC
+                    - Fn::If:
+                        - SwitchToSpokeVpc
+                        - Fn::ImportValue: !Sub "${VpcStackName}-ExecuteApiGatewayEndpointId"
+                        - !Ref AWS::NoValue
                     - !If
                       - AddOldAuthApiVpcEndpointId
                       - !FindInMap [
