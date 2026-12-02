@@ -766,7 +766,7 @@ Mappings:
       amcCreatePasskeyRedirectUri: https://signin.account.gov.uk/create-passkey-callback
       bulkEmailSendingEnabled: "false"
       amcJwksUrl: https://h06vqhfzgi.execute-api.eu-west-2.amazonaws.com/v1/.well-known/jwks.json
-      argon2MemoryInKibibytes: "15360"
+      argon2MemoryInKibibytes: "32768"
       argon2Iterations: "2"
       argon2Parallelism: "1"
       passwordRehashOnLoginEnabled: "false"
