@@ -13,10 +13,8 @@ Resources:
         Variables:
           AUTHENTICATION_AUTHORIZATION_CALLBACK_URI: ""
           AUTHENTICATION_BACKEND_URI: !Sub
-            - "https://${AuthExternalApi}-${AuthApiVpcEndpointId}.execute-api.${AWS::Region}.amazonaws.com/${Env}/"
-            - AuthApiVpcEndpointId:
-                Fn::ImportValue: !Sub "${VpcStackName}-ExecuteApiGatewayEndpointId"
-              Env:
+            - "https://${AuthExternalApi}.execute-api.${AWS::Region}.amazonaws.com/${Env}/"
+            - Env:
                 !If [UseSubEnvironment, !Ref SubEnvironment, !Ref Environment]
           DYNAMO_ARN_PREFIX: !Sub
             - "arn:aws:dynamodb:${AWS::Region}:${DataStoreAccountId}:table/"
