@@ -497,6 +497,84 @@ class AMCCallbackHandlerTest {
                         CloudwatchMetrics.AMC_AUTHORISATION_RECEIVED, expectedMetricsDimensions);
     }
 
+    @Test
+    void shouldEmitFailureReasonFromWhicheverActionFailed() throws IOException, ParseException {
+        setupSuccessfulTokenResponse();
+        setupJourneyOutcomeResponse(accountDeleteJourneyOutcomeWithFailedAction(false));
+
+        var result = handleCallbackRequest();
+
+        assertEquals(200, result.getStatusCode());
+        var expectedMetricsDimensions =
+                Map.ofEntries(
+                        Map.entry("Environment", ENV),
+                        Map.entry("AMCAuthorisationOverallSuccess", "false"),
+                        Map.entry("AMCScope", "account-delete"),
+                        Map.entry("FailureReason", "UserBackedOutOfJourney"));
+        verify(cloudwatchMetricsService)
+                .incrementCounter(
+                        CloudwatchMetrics.AMC_AUTHORISATION_RECEIVED, expectedMetricsDimensions);
+    }
+
+    @Test
+    void shouldNotEmitFailureReasonWhenJourneySucceededOverall()
+            throws IOException, ParseException {
+        setupSuccessfulTokenResponse();
+        setupJourneyOutcomeResponse(accountDeleteJourneyOutcomeWithFailedAction(true));
+
+        var result = handleCallbackRequest();
+
+        assertEquals(200, result.getStatusCode());
+        var expectedMetricsDimensions =
+                Map.ofEntries(
+                        Map.entry("Environment", ENV),
+                        Map.entry("AMCAuthorisationOverallSuccess", "true"),
+                        Map.entry("AMCScope", "account-delete"));
+        verify(cloudwatchMetricsService)
+                .incrementCounter(
+                        CloudwatchMetrics.AMC_AUTHORISATION_RECEIVED, expectedMetricsDimensions);
+    }
+
+    private APIGatewayProxyResponseEvent handleCallbackRequest() {
+        return handler.handleRequestWithUserContext(
+                apiRequestEventWithHeadersAndBody(VALID_HEADERS, "{}"),
+                CONTEXT,
+                new AMCCallbackRequest(AUTH_CODE, STATE, USED_REDIRECT_URL),
+                USER_CONTEXT);
+    }
+
+    private String accountDeleteJourneyOutcomeWithFailedAction(boolean overallSuccess) {
+        return """
+                {
+                  "outcome_id": "8bc3d34e7e22bbdc88beaa37283d0ace4d80e5d1505aa30",
+                  "sub": "urn:fdc:gov.uk:2022:JG0RJI1pYbnanbvPs-j4j5-a-PFcmhry9Qu9NCEp5d4",
+                  "email": "user@example.com",
+                  "scope": "account-delete",
+                  "success": %s,
+                  "actions": [
+                    {
+                      "action": "testing-journey-action",
+                      "timestamp": 1760718466000,
+                      "success": true,
+                      "details": {}
+                    },
+                    {
+                      "action": "temp-account-delete-action",
+                      "timestamp": 1760718467000,
+                      "success": false,
+                      "details": {
+                        "error": {
+                          "code": 1003,
+                          "description": "UserBackedOutOfJourney"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+                .formatted(overallSuccess);
+    }
+
     private void setupSuccessfulTokenResponse() throws IOException, ParseException {
         HTTPRequest httpRequest = mock(HTTPRequest.class);
         when(AMC_SERVICE.buildTokenRequest(AUTH_CODE, USED_REDIRECT_URL))

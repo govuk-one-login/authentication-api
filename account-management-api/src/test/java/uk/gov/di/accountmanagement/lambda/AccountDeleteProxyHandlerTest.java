@@ -23,6 +23,7 @@ import uk.gov.di.authentication.shared.exceptions.UnsuccessfulAccountDataApiResp
 import uk.gov.di.authentication.shared.helpers.SaltHelper;
 import uk.gov.di.authentication.shared.serialization.Json;
 import uk.gov.di.authentication.shared.services.AccountDataApiService;
+import uk.gov.di.authentication.shared.services.CloudwatchMetricsService;
 import uk.gov.di.authentication.shared.services.ConfigurationService;
 import uk.gov.di.authentication.shared.services.DynamoService;
 import uk.gov.di.authentication.shared.services.SerializationService;
@@ -36,14 +37,19 @@ import java.util.stream.Stream;
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static uk.gov.di.accountmanagement.helpers.CommonTestVariables.IP_ADDRESS;
 import static uk.gov.di.accountmanagement.helpers.CommonTestVariables.VALID_HEADERS;
+import static uk.gov.di.authentication.shared.domain.CloudwatchMetrics.SELF_SERVE_ACCOUNT_DELETION_FAILED;
+import static uk.gov.di.authentication.shared.domain.CloudwatchMetrics.SELF_SERVE_ACCOUNT_DELETION_SUCCESSFUL;
 import static uk.gov.di.authentication.sharedtest.helper.CommonTestVariables.EMAIL;
 import static uk.gov.di.authentication.sharedtest.helper.CommonTestVariables.PUBLIC_SUBJECT_ID;
 import static uk.gov.di.authentication.sharedtest.helper.RequestEventHelper.contextWithSourceIp;
@@ -59,7 +65,10 @@ class AccountDeleteProxyHandlerTest {
     private final DynamoService dynamoService = mock(DynamoService.class);
     private final ConfigurationService configurationService = mock(ConfigurationService.class);
     private final AwsSqsClient sqsClient = mock(AwsSqsClient.class);
+    private final CloudwatchMetricsService cloudwatchMetricsService =
+            mock(CloudwatchMetricsService.class);
 
+    private static final String ENV = "test";
     private static final byte[] TEST_SALT = SaltHelper.generateNewSalt();
     private static final String TEST_SUBJECT = new Subject().getValue();
     private static final String TEST_LEGACY_SUBJECT = new Subject().getValue();
@@ -79,6 +88,7 @@ class AccountDeleteProxyHandlerTest {
     @BeforeEach
     void setUp() {
         when(configurationService.getInternalSectorUri()).thenReturn("https://test.account.gov.uk");
+        when(configurationService.getEnvironment()).thenReturn(ENV);
         when(dynamoService.getOptionalUserProfileFromPublicSubject(PUBLIC_SUBJECT_ID))
                 .thenReturn(Optional.of(userProfile));
         when(dynamoService.getOrGenerateSalt(userProfile)).thenReturn(TEST_SALT);
@@ -88,7 +98,8 @@ class AccountDeleteProxyHandlerTest {
                         accountDataApiService,
                         structuredAuditService,
                         dynamoService,
-                        sqsClient);
+                        sqsClient,
+                        cloudwatchMetricsService);
     }
 
     @Nested
@@ -140,6 +151,25 @@ class AccountDeleteProxyHandlerTest {
                         equalTo(NotificationType.ACCOUNT_DELETED_SELF_SERVICE));
             } else {
                 verify(sqsClient, never()).send(anyString());
+            }
+        }
+
+        @ParameterizedTest
+        @MethodSource("accountDataApiResponses")
+        void shouldIncrementSuccessMetricOnlyWhenResponseIs204(int statusCode, String body)
+                throws UnsuccessfulAccountDataApiResponseException {
+            mockAccountDataApiResponse(PUBLIC_SUBJECT_ID, TOKEN, statusCode, body);
+
+            handler.handleRequest(accountDeleteProxyRequest(PUBLIC_SUBJECT_ID, TOKEN), context);
+
+            if (statusCode == 204) {
+                verify(cloudwatchMetricsService)
+                        .incrementCounter(
+                                SELF_SERVE_ACCOUNT_DELETION_SUCCESSFUL, Map.of("Environment", ENV));
+                verify(cloudwatchMetricsService, never())
+                        .incrementCounter(eq(SELF_SERVE_ACCOUNT_DELETION_FAILED), anyMap());
+            } else {
+                verifyFailureMetricIncremented("DataApiUnsuccessfulResponse");
             }
         }
 
@@ -233,6 +263,7 @@ class AccountDeleteProxyHandlerTest {
             verify(structuredAuditService, never())
                     .submitAuditEvent(any(StructuredAuditEvent.class));
             verify(sqsClient, never()).send(anyString());
+            verifyNoInteractions(cloudwatchMetricsService);
         }
 
         @Test
@@ -248,6 +279,7 @@ class AccountDeleteProxyHandlerTest {
             assertThat(result, hasStatus(500));
             assertThat(result, hasJsonBody(ErrorResponse.INTERNAL_SERVER_ERROR));
             verify(accountDataApiService).deleteAccount(PUBLIC_SUBJECT_ID, TOKEN);
+            verifyFailureMetricIncremented("DataApiDeleteError");
         }
 
         @ParameterizedTest
@@ -269,7 +301,18 @@ class AccountDeleteProxyHandlerTest {
             verify(accountDataApiService, never()).deleteAccount(any(), any());
             verify(structuredAuditService, never())
                     .submitAuditEvent(any(StructuredAuditEvent.class));
+            verifyNoInteractions(cloudwatchMetricsService);
         }
+    }
+
+    private void verifyFailureMetricIncremented(String failureReason) {
+        var expectedDimensions =
+                Map.ofEntries(
+                        Map.entry("Environment", ENV), Map.entry("FailureReason", failureReason));
+        verify(cloudwatchMetricsService)
+                .incrementCounter(SELF_SERVE_ACCOUNT_DELETION_FAILED, expectedDimensions);
+        verify(cloudwatchMetricsService, never())
+                .incrementCounter(eq(SELF_SERVE_ACCOUNT_DELETION_SUCCESSFUL), anyMap());
     }
 
     private void mockAccountDataApiResponse(

@@ -19,14 +19,20 @@ import uk.gov.di.authentication.shared.exceptions.UnsuccessfulAccountDataApiResp
 import uk.gov.di.authentication.shared.serialization.Json;
 import uk.gov.di.authentication.shared.serialization.Json.JsonException;
 import uk.gov.di.authentication.shared.services.AccountDataApiService;
+import uk.gov.di.authentication.shared.services.CloudwatchMetricsService;
 import uk.gov.di.authentication.shared.services.ConfigurationService;
 import uk.gov.di.authentication.shared.services.DynamoService;
 import uk.gov.di.authentication.shared.services.SerializationService;
 
 import java.time.Clock;
+import java.util.Map;
 import java.util.Optional;
 
 import static uk.gov.di.accountmanagement.helpers.AuditHelper.accountManagementAuditContext;
+import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.ENVIRONMENT;
+import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.FAILURE_REASON;
+import static uk.gov.di.authentication.shared.domain.CloudwatchMetrics.SELF_SERVE_ACCOUNT_DELETION_FAILED;
+import static uk.gov.di.authentication.shared.domain.CloudwatchMetrics.SELF_SERVE_ACCOUNT_DELETION_SUCCESSFUL;
 import static uk.gov.di.authentication.shared.helpers.ApiGatewayResponseHelper.generateApiGatewayProxyErrorResponse;
 import static uk.gov.di.authentication.shared.helpers.ApiGatewayResponseHelper.generateApiGatewayProxyResponse;
 import static uk.gov.di.authentication.shared.helpers.InstrumentationHelper.segmentedFunctionCall;
@@ -42,6 +48,7 @@ public class AccountDeleteProxyHandler
     private final ConfigurationService configurationService;
     private final Json objectMapper = SerializationService.getInstance();
     private final AwsSqsClient sqsClient;
+    private final CloudwatchMetricsService cloudwatchMetricsService;
 
     public AccountDeleteProxyHandler() {
         this(ConfigurationService.getInstance());
@@ -57,6 +64,7 @@ public class AccountDeleteProxyHandler
                         configurationService.getAwsRegion(),
                         configurationService.getEmailQueueUri(),
                         configurationService.getSqsEndpointUri());
+        this.cloudwatchMetricsService = new CloudwatchMetricsService(configurationService);
     }
 
     public AccountDeleteProxyHandler(
@@ -64,12 +72,14 @@ public class AccountDeleteProxyHandler
             AccountDataApiService accountDataApiService,
             StructuredAuditService structuredAuditService,
             DynamoService dynamoService,
-            AwsSqsClient sqsClient) {
+            AwsSqsClient sqsClient,
+            CloudwatchMetricsService cloudwatchMetricsService) {
         this.configurationService = configurationService;
         this.accountDataApiService = accountDataApiService;
         this.structuredAuditService = structuredAuditService;
         this.dynamoService = dynamoService;
         this.sqsClient = sqsClient;
+        this.cloudwatchMetricsService = cloudwatchMetricsService;
     }
 
     @Override
@@ -121,15 +131,33 @@ public class AccountDeleteProxyHandler
         try {
             var response = accountDataApiService.deleteAccount(publicSubjectId, token);
             if (response.statusCode() == 204) {
+                emitDeletionSuccessMetric();
                 reportAccountDeleted(publicSubjectId, userProfile, request, input);
                 sendEmailNotification(userProfile.getEmail(), publicSubjectId);
+            } else {
+                emitDeletionFailureMetric("DataApiUnsuccessfulResponse");
             }
 
             return generateApiGatewayProxyResponse(response.statusCode(), response.body());
         } catch (UnsuccessfulAccountDataApiResponseException e) {
             LOG.warn("Attempted deleting account but failed due to '{}'", e.getMessage());
+            emitDeletionFailureMetric("DataApiDeleteError");
             return generateApiGatewayProxyErrorResponse(500, ErrorResponse.INTERNAL_SERVER_ERROR);
         }
+    }
+
+    private void emitDeletionSuccessMetric() {
+        var dimensions = Map.of(ENVIRONMENT.getValue(), configurationService.getEnvironment());
+        cloudwatchMetricsService.incrementCounter(
+                SELF_SERVE_ACCOUNT_DELETION_SUCCESSFUL, dimensions);
+    }
+
+    private void emitDeletionFailureMetric(String failureReason) {
+        var dimensions =
+                Map.ofEntries(
+                        Map.entry(ENVIRONMENT.getValue(), configurationService.getEnvironment()),
+                        Map.entry(FAILURE_REASON.getValue(), failureReason));
+        cloudwatchMetricsService.incrementCounter(SELF_SERVE_ACCOUNT_DELETION_FAILED, dimensions);
     }
 
     private void reportAccountDeleted(

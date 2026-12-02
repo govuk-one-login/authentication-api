@@ -45,7 +45,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 
 import static uk.gov.di.authentication.shared.domain.AuditableEvent.AUDIT_EVENT_EXTENSIONS_ACCOUNT_ACTIONS;
@@ -233,19 +232,23 @@ public class AMCCallbackHandler extends BaseFrontendHandler<AMCCallbackRequest>
                 AMC_AUTHORISATION_OVERALL_SUCCESS.getValue(),
                 String.valueOf(journeyOutcomeResponse.success()));
         metricDimensions.put(AMC_SCOPE.getValue(), journeyOutcomeResponse.scope());
-        // this logic will need to be updated for sfad
-        var optionalFailureReason =
-                journeyOutcomeResponse.actions().stream()
-                        .filter(
-                                action ->
-                                        Objects.equals(action.action(), "passkey-create")
-                                                && !Objects.isNull(action.details().error()))
-                        .findFirst()
-                        .map(action -> action.details().error().description());
-        if (optionalFailureReason.isPresent()) {
-            metricDimensions.put(FAILURE_REASON.getValue(), optionalFailureReason.get());
-        }
+        findFailureReason(journeyOutcomeResponse)
+                .ifPresent(reason -> metricDimensions.put(FAILURE_REASON.getValue(), reason));
         cloudwatchMetricsService.incrementCounter(AMC_AUTHORISATION_RECEIVED, metricDimensions);
+    }
+
+    private Optional<String> findFailureReason(JourneyOutcomeResponse journeyOutcomeResponse) {
+        if (journeyOutcomeResponse.success()) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(journeyOutcomeResponse.actions()).orElse(List.of()).stream()
+                .filter(
+                        action ->
+                                !action.success()
+                                        && action.details() != null
+                                        && action.details().error() != null)
+                .findFirst()
+                .map(action -> action.details().error().description());
     }
 
     private void emitAuthorisationReceivedAuditEvent(
