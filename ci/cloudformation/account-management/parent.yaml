@@ -687,7 +687,7 @@ Mappings:
       authToAccountDataSigningKeyArn: arn:aws:kms:eu-west-2:211125303002:key/29d156dd-c893-4221-8fe1-f24882e0e401
       manualAccountDeletionClientId: manual-account-deletion
       bulkAccountDeletionClientId: bulk-account-deletion
-      argon2MemoryInKibibytes: "15360"
+      argon2MemoryInKibibytes: "32768"
       argon2Iterations: "2"
       argon2Parallelism: "1"
       notifyApiKey: "{{resolve:secretsmanager:/deploy/production/notify_api_key}}"
