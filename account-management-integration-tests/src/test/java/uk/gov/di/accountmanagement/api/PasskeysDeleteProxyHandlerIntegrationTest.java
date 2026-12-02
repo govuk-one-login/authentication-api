@@ -94,7 +94,7 @@ class PasskeysDeleteProxyHandlerIntegrationTest extends ApiGatewayHandlerIntegra
         userStore.addSalt(TEST_EMAIL);
         handler =
                 new PasskeysDeleteProxyHandler(
-                        supportPasskeysAndTxmaEnabledConfigurationService(
+                        txmaEnabledConfigurationService(
                                 "http://localhost:" + accountDataApiWireMockServer.port()));
 
         var token = "hij";
@@ -166,7 +166,7 @@ class PasskeysDeleteProxyHandlerIntegrationTest extends ApiGatewayHandlerIntegra
         userStore.addSalt(TEST_EMAIL);
         handler =
                 new PasskeysDeleteProxyHandler(
-                        supportPasskeysAndTxmaEnabledConfigurationService(
+                        txmaEnabledConfigurationService(
                                 "http://localhost:" + accountDataApiWireMockServer.port()));
 
         var passkeyId = "def";
@@ -240,7 +240,7 @@ class PasskeysDeleteProxyHandlerIntegrationTest extends ApiGatewayHandlerIntegra
         userStore.addSalt(TEST_EMAIL);
         handler =
                 new PasskeysDeleteProxyHandler(
-                        supportPasskeysAndTxmaEnabledConfigurationService(
+                        txmaEnabledConfigurationService(
                                 "http://localhost:" + accountDataApiWireMockServer.port()));
 
         var passkeyId = "def";
@@ -298,7 +298,7 @@ class PasskeysDeleteProxyHandlerIntegrationTest extends ApiGatewayHandlerIntegra
         userStore.addSalt(TEST_EMAIL);
         handler =
                 new PasskeysDeleteProxyHandler(
-                        supportPasskeysAndTxmaEnabledConfigurationService(
+                        txmaEnabledConfigurationService(
                                 "http://localhost:" + accountDataApiWireMockServer.port()));
 
         var passkeyId = "def";
@@ -356,7 +356,7 @@ class PasskeysDeleteProxyHandlerIntegrationTest extends ApiGatewayHandlerIntegra
         userStore.addSalt(TEST_EMAIL);
         handler =
                 new PasskeysDeleteProxyHandler(
-                        supportPasskeysAndTxmaEnabledConfigurationService(
+                        txmaEnabledConfigurationService(
                                 "http://localhost:" + accountDataApiWireMockServer.port()));
 
         var passkeyId = "def";

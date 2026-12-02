@@ -131,7 +131,7 @@ public class RemoveAccountIntegrationTest extends ApiGatewayHandlerIntegrationTe
 
             handler =
                     new RemoveAccountHandler(
-                            supportPasskeysAndTxmaEnabledConfigurationService(
+                            txmaEnabledConfigurationService(
                                     "http://localhost:" + accountDataApiWireMockServer.port()));
 
             txmaAuditQueue.clear();

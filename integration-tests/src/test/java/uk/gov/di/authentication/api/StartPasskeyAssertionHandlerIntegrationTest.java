@@ -69,7 +69,7 @@ class StartPasskeyAssertionHandlerIntegrationTest extends ApiGatewayHandlerInteg
         txmaAuditQueue.clear();
         handler =
                 new StartPasskeyAssertionHandler(
-                        supportPasskeysAndTxmaEnabledConfigurationService(
+                        txmaEnabledConfigurationService(
                                 "http://localhost:" + wireMockServer.port()));
     }
 
