@@ -19,6 +19,7 @@ dependencies {
             libs.bundles.awsLambda,
             libs.awsSqs,
             libs.awsSsm,
+            libs.awsS3,
             libs.awsSecretsManager,
             libs.bundles.nimbus,
             project(":shared"),

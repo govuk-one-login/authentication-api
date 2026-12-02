@@ -1,8 +1,11 @@
 package uk.gov.di.authentication.local;
 
 import software.amazon.awssdk.services.kms.model.KeyUsageType;
+import uk.gov.di.authentication.frontendapi.lambda.ADJWKSHandler;
+import uk.gov.di.authentication.frontendapi.lambda.AMCJWKSHandler;
 import uk.gov.di.authentication.local.initialisers.KmsInitialiser;
 import uk.gov.di.authentication.local.initialisers.ParameterInitialiser;
+import uk.gov.di.authentication.local.initialisers.S3Initialiser;
 import uk.gov.di.authentication.local.initialisers.SecretsInitialiser;
 import uk.gov.di.authentication.local.initialisers.SqsInitialiser;
 
@@ -49,6 +52,9 @@ public class App {
         kmsInitialiser.createKey("alias/local-mfa-reset-jar-signing-key", KeyUsageType.SIGN_VERIFY);
         kmsInitialiser.createKey(
                 "alias/local-auth-to-account-data-signing-key", KeyUsageType.SIGN_VERIFY);
+        kmsInitialiser.createKey("alias/local-auth-to-amc-signing-key", KeyUsageType.SIGN_VERIFY);
+        kmsInitialiser.createKey(
+                "alias/local-auth-to-account-management-signing-key", KeyUsageType.SIGN_VERIFY);
 
         // Set up localstack SQS queues
         //
@@ -59,5 +65,17 @@ public class App {
         sqsInitialiser.createQueue("local-experian-phone-checker-queue");
         sqsInitialiser.createQueue("local-pending-email-check-queue");
         sqsInitialiser.createQueue("local-txma-audit-queue");
+
+        // Set up localstack S3 buckets
+        var s3Initialiser = new S3Initialiser();
+        s3Initialiser.createBucket("local-ad-jwks");
+        s3Initialiser.createBucket("local-amc-jwks");
+
+        // Create the JWKS endpoints in the S3 buckets
+        //
+        // These handlers are not attached to endpoints so must be
+        // invoked manually during initialisation
+        new ADJWKSHandler().handleRequest(null, null);
+        new AMCJWKSHandler().handleRequest(null, null);
     }
 }
