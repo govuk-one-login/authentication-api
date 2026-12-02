@@ -344,7 +344,6 @@ class TicfCriHandlerTest {
 
         when(httpResponse.statusCode()).thenReturn(200);
         when(httpClient.send(any(), any())).thenReturn(httpResponse);
-        when(configurationService.supportPasskeys()).thenReturn(true);
         handler.handleRequest(ticfRequest, context);
 
         var httpRequestCaptor = ArgumentCaptor.forClass(HttpRequest.class);
