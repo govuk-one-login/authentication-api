@@ -81,6 +81,7 @@ import static uk.gov.di.authentication.sharedtest.helper.CommonTestVariables.DI_
 import static uk.gov.di.authentication.sharedtest.helper.CommonTestVariables.ENCODED_DEVICE_DETAILS;
 import static uk.gov.di.authentication.sharedtest.helper.CommonTestVariables.INTERNAL_COMMON_SUBJECT_ID;
 import static uk.gov.di.authentication.sharedtest.helper.CommonTestVariables.IP_ADDRESS;
+import static uk.gov.di.authentication.sharedtest.helper.CommonTestVariables.PUBLIC_SUBJECT_ID;
 import static uk.gov.di.authentication.sharedtest.helper.CommonTestVariables.SESSION_ID;
 import static uk.gov.di.authentication.sharedtest.helper.CommonTestVariables.VALID_HEADERS;
 import static uk.gov.di.authentication.sharedtest.helper.CommonTestVariables.VALID_HEADERS_WITHOUT_AUDIT_ENCODED;
@@ -149,6 +150,8 @@ class CheckUserExistsHandlerTest {
         when(configurationService.getMaxPasswordRetries()).thenReturn(5);
         when(codeStorageService.isBlockedForEmail(any(), any())).thenReturn(false);
         when(configurationService.getInternalSectorUri()).thenReturn("https://test.account.gov.uk");
+        when(passkeysService.hasActivePasskey(PUBLIC_SUBJECT_ID, SESSION_ID))
+                .thenReturn(Result.success(false));
 
         handler =
                 new CheckUserExistsHandler(
@@ -202,7 +205,7 @@ class CheckUserExistsHandlerTest {
                     "mfaMethodType":"SMS",
                     "phoneNumberLastThree":"%s",
                     "lockoutInformation":[],
-                    "hasActivePasskey":null,
+                    "hasActivePasskey":false,
                     "needsForcedMFAResetAfterMFACheck":false,
                     "shouldSuppressPasskeyRegistrationPrompt":false}
                     """,
@@ -263,7 +266,7 @@ class CheckUserExistsHandlerTest {
                     "mfaMethodType":"%s",
                     "phoneNumberLastThree": %s,
                     "lockoutInformation":[],
-                    "hasActivePasskey":null,
+                    "hasActivePasskey":false,
                     "needsForcedMFAResetAfterMFACheck":false,
                     "shouldSuppressPasskeyRegistrationPrompt":false}
                     """,
@@ -292,7 +295,7 @@ class CheckUserExistsHandlerTest {
                     .submitAuditEvent(
                             FrontendAuditableEvent.AUTH_CHECK_USER_KNOWN_EMAIL,
                             AUDIT_CONTEXT.withSubjectId(getExpectedInternalPairwiseId()),
-                            pair("has_active_passkey", AuditService.UNKNOWN),
+                            pair("has_active_passkey", "false"),
                             pair("rpPairwiseId", getExpectedRpPairwiseId()));
         }
 
@@ -332,7 +335,7 @@ class CheckUserExistsHandlerTest {
                             AUDIT_CONTEXT
                                     .withSubjectId(getExpectedInternalPairwiseId())
                                     .withTxmaAuditEncoded(AuditService.UNKNOWN),
-                            pair("has_active_passkey", AuditService.UNKNOWN),
+                            pair("has_active_passkey", "false"),
                             pair("rpPairwiseId", getExpectedRpPairwiseId()));
         }
 
@@ -388,7 +391,7 @@ class CheckUserExistsHandlerTest {
                                             MFAMethodType.AUTH_APP,
                                             lockoutExpiry.getEpochSecond(),
                                             JourneyType.PASSWORD_RESET_MFA)),
-                            null,
+                            false,
                             false,
                             false);
             assertThat(result, hasJsonBody(expectedResponse));
@@ -821,13 +824,15 @@ class CheckUserExistsHandlerTest {
     }
 
     @Test
-    void shouldDefaultSupportPasskeyUsageToFalseWhenNotInRequestBody() throws Json.JsonException {
+    void shouldCallHasActivePasskeyWhenFeatureFlagNotInRequestBody() throws Json.JsonException {
         authSessionExists();
         var userProfile =
                 generateUserProfile().withPhoneNumber(CommonTestVariables.UK_MOBILE_NUMBER);
         setupUserProfileAndClient(Optional.of(userProfile));
         when(authenticationService.getUserCredentialsFromEmail(EMAIL_ADDRESS))
                 .thenReturn(new UserCredentials().withMfaMethods(List.of()));
+        when(passkeysService.hasActivePasskey(PUBLIC_SUBJECT_ID, SESSION_ID))
+                .thenReturn(Result.success(false));
 
         var event =
                 new APIGatewayProxyRequestEvent()
@@ -840,8 +845,8 @@ class CheckUserExistsHandlerTest {
         assertThat(result, hasStatus(200));
         var checkUserExistsResponse =
                 objectMapper.readValue(result.getBody(), CheckUserExistsResponse.class);
-        assertNull(checkUserExistsResponse.hasActivePasskey());
-        verifyNoInteractions(passkeysService);
+        assertFalse(checkUserExistsResponse.hasActivePasskey());
+        verify(passkeysService).hasActivePasskey(PUBLIC_SUBJECT_ID, SESSION_ID);
     }
 
     private static Stream<Arguments>
@@ -930,7 +935,7 @@ class CheckUserExistsHandlerTest {
     }
 
     @Test
-    void shouldCallPasskeysServiceWhenSupportPasskeyUsageIsTrue() throws Json.JsonException {
+    void shouldCallPasskeysServiceWhenSupportPasskeyUsageIsTrue() {
         authSessionExists();
         var userProfile =
                 generateUserProfile().withPhoneNumber(CommonTestVariables.UK_MOBILE_NUMBER);
@@ -1066,7 +1071,7 @@ class CheckUserExistsHandlerTest {
         return new UserProfile()
                 .withEmail(EMAIL_ADDRESS)
                 .withEmailVerified(true)
-                .withPublicSubjectID(new Subject().getValue())
+                .withPublicSubjectID(PUBLIC_SUBJECT_ID)
                 .withSubjectID(SUBJECT.getValue())
                 .withCreated(YESTERDAY)
                 .withTermsAndConditions(

@@ -210,11 +210,7 @@ public class CheckUserExistsHandler extends BaseFrontendHandler<CheckUserExistsR
                         configurationService.isForcedMFAResetAfterMFACheckEnabled()
                                 && requiresMfaResetForInternationalNumber(
                                         authSession, userCredentials, userProfile);
-                hasActivePasskey =
-                        hasActivePasskey(
-                                userProfile.getPublicSubjectID(),
-                                authSession,
-                                request.isSupportPasskeyUsage());
+                hasActivePasskey = hasActivePasskey(userProfile.getPublicSubjectID(), authSession);
                 shouldSuppressPasskeyRegistrationPrompt =
                         PasskeyRegistrationPromptHelper.shouldSuppressPasskeyRegistrationPrompt(
                                 userProfile,
@@ -276,21 +272,18 @@ public class CheckUserExistsHandler extends BaseFrontendHandler<CheckUserExistsR
     }
 
     private Optional<Boolean> hasActivePasskey(
-            String publicSubjectId, AuthSessionItem authSession, boolean supportPasskeyUsage) {
-        if (supportPasskeyUsage) {
-            var hasActivePasskeyResult =
-                    passkeysService.hasActivePasskey(publicSubjectId, authSession.getSessionId());
-            if (hasActivePasskeyResult.isSuccess()) {
-                LOG.info("User has active passkey is {}", hasActivePasskeyResult.getSuccess());
-                return Optional.of(hasActivePasskeyResult.getSuccess());
-            } else {
-                LOG.warn(
-                        "Error retrieving passkey information for user. Error: {}",
-                        hasActivePasskeyResult.getFailure());
-            }
+            String publicSubjectId, AuthSessionItem authSession) {
+        var hasActivePasskeyResult =
+                passkeysService.hasActivePasskey(publicSubjectId, authSession.getSessionId());
+        if (hasActivePasskeyResult.isSuccess()) {
+            LOG.info("User has active passkey is {}", hasActivePasskeyResult.getSuccess());
+            return Optional.of(hasActivePasskeyResult.getSuccess());
+        } else {
+            LOG.warn(
+                    "Error retrieving passkey information for user. Error: {}",
+                    hasActivePasskeyResult.getFailure());
+            return Optional.empty();
         }
-
-        return Optional.empty();
     }
 
     private boolean requiresMfaResetForInternationalNumber(
