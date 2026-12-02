@@ -664,7 +664,7 @@ class CheckUserExistsHandlerIntegrationTest extends ApiGatewayHandlerIntegration
                                             .withStatus(200)
                                             .withBody(passkeysResponseWithActivePasskey)));
 
-            var request = new CheckUserExistsRequest(TEST_EMAIL_1, true);
+            var request = new CheckUserExistsRequest(TEST_EMAIL_1);
             var response =
                     makeRequest(
                             Optional.of(request),
