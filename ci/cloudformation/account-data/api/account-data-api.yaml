@@ -28,6 +28,7 @@ Resources:
         Type: PRIVATE
         VpcEndpointIds:
           - Fn::ImportValue: !Sub "${VpcStackName}-ExecuteApiGatewayEndpointId"
+          - Fn::ImportValue: spoke-vpc-ExecuteApiGatewayEndpointId # Hardcoded Spoke VPC Endpoint id for migrated resource to access API Gateway from Spoke VPC
           - !If
             - AddAccountComponentsVpcEndpointId
             - !FindInMap [
@@ -54,6 +55,7 @@ Resources:
                 StringNotEquals:
                   aws:SourceVpce:
                     - Fn::ImportValue: !Sub "${VpcStackName}-ExecuteApiGatewayEndpointId"
+                    - Fn::ImportValue: spoke-vpc-ExecuteApiGatewayEndpointId # Hardcoded Spoke VPC Endpoint id for migrated resource to access API Gateway
                     - !If
                       - AddAccountComponentsVpcEndpointId
                       - !FindInMap [
