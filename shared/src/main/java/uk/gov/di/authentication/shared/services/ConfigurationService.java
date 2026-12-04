@@ -917,12 +917,6 @@ public class ConfigurationService
                 .equals(FEATURE_SWITCH_ON);
     }
 
-    public boolean supportPasskeys() {
-        return System.getenv()
-                .getOrDefault("SUPPORT_PASSKEYS", FEATURE_SWITCH_OFF)
-                .equals(FEATURE_SWITCH_ON);
-    }
-
     public boolean isPasswordRehashOnLoginEnabled() {
         return System.getenv()
                 .getOrDefault("PASSWORD_REHASH_ON_LOGIN_ENABLED", FEATURE_SWITCH_OFF)

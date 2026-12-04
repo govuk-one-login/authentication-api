@@ -81,6 +81,7 @@ import static uk.gov.di.authentication.sharedtest.helper.CommonTestVariables.DI_
 import static uk.gov.di.authentication.sharedtest.helper.CommonTestVariables.ENCODED_DEVICE_DETAILS;
 import static uk.gov.di.authentication.sharedtest.helper.CommonTestVariables.INTERNAL_COMMON_SUBJECT_ID;
 import static uk.gov.di.authentication.sharedtest.helper.CommonTestVariables.IP_ADDRESS;
+import static uk.gov.di.authentication.sharedtest.helper.CommonTestVariables.PUBLIC_SUBJECT_ID;
 import static uk.gov.di.authentication.sharedtest.helper.CommonTestVariables.SESSION_ID;
 import static uk.gov.di.authentication.sharedtest.helper.CommonTestVariables.VALID_HEADERS;
 import static uk.gov.di.authentication.sharedtest.helper.CommonTestVariables.VALID_HEADERS_WITHOUT_AUDIT_ENCODED;
@@ -149,6 +150,8 @@ class CheckUserExistsHandlerTest {
         when(configurationService.getMaxPasswordRetries()).thenReturn(5);
         when(codeStorageService.isBlockedForEmail(any(), any())).thenReturn(false);
         when(configurationService.getInternalSectorUri()).thenReturn("https://test.account.gov.uk");
+        when(passkeysService.hasActivePasskey(PUBLIC_SUBJECT_ID, SESSION_ID))
+                .thenReturn(Result.success(false));
 
         handler =
                 new CheckUserExistsHandler(
@@ -202,7 +205,7 @@ class CheckUserExistsHandlerTest {
                     "mfaMethodType":"SMS",
                     "phoneNumberLastThree":"%s",
                     "lockoutInformation":[],
-                    "hasActivePasskey":null,
+                    "hasActivePasskey":false,
                     "needsForcedMFAResetAfterMFACheck":false,
                     "shouldSuppressPasskeyRegistrationPrompt":false}
                     """,
@@ -263,7 +266,7 @@ class CheckUserExistsHandlerTest {
                     "mfaMethodType":"%s",
                     "phoneNumberLastThree": %s,
                     "lockoutInformation":[],
-                    "hasActivePasskey":null,
+                    "hasActivePasskey":false,
                     "needsForcedMFAResetAfterMFACheck":false,
                     "shouldSuppressPasskeyRegistrationPrompt":false}
                     """,
@@ -292,7 +295,7 @@ class CheckUserExistsHandlerTest {
                     .submitAuditEvent(
                             FrontendAuditableEvent.AUTH_CHECK_USER_KNOWN_EMAIL,
                             AUDIT_CONTEXT.withSubjectId(getExpectedInternalPairwiseId()),
-                            pair("has_active_passkey", AuditService.UNKNOWN),
+                            pair("has_active_passkey", "false"),
                             pair("rpPairwiseId", getExpectedRpPairwiseId()));
         }
 
@@ -305,7 +308,7 @@ class CheckUserExistsHandlerTest {
             when(authenticationService.getUserCredentialsFromEmail(EMAIL_ADDRESS))
                     .thenReturn(new UserCredentials().withMfaMethods(List.of()));
 
-            var result = handler.handleRequest(userExistsRequest(EMAIL_ADDRESS, true), context);
+            var result = handler.handleRequest(userExistsRequest(EMAIL_ADDRESS), context);
 
             assertThat(result, hasStatus(200));
             verify(auditService)
@@ -332,7 +335,7 @@ class CheckUserExistsHandlerTest {
                             AUDIT_CONTEXT
                                     .withSubjectId(getExpectedInternalPairwiseId())
                                     .withTxmaAuditEncoded(AuditService.UNKNOWN),
-                            pair("has_active_passkey", AuditService.UNKNOWN),
+                            pair("has_active_passkey", "false"),
                             pair("rpPairwiseId", getExpectedRpPairwiseId()));
         }
 
@@ -388,7 +391,7 @@ class CheckUserExistsHandlerTest {
                                             MFAMethodType.AUTH_APP,
                                             lockoutExpiry.getEpochSecond(),
                                             JourneyType.PASSWORD_RESET_MFA)),
-                            null,
+                            false,
                             false,
                             false);
             assertThat(result, hasJsonBody(expectedResponse));
@@ -655,15 +658,15 @@ class CheckUserExistsHandlerTest {
 
         @ParameterizedTest
         @ValueSource(booleans = {true, false})
-        void shouldReturnResultOfHasActivePasskeysWhenSupportPasskeyUsageIsTrue(
-                boolean hasActivePasskey) throws Json.JsonException {
+        void shouldReturnResultOfHasActivePasskeys(boolean hasActivePasskey)
+                throws Json.JsonException {
             MFAMethod mfaMethod = verifiedMfaMethod(MFAMethodType.SMS, true);
             when(authenticationService.getUserCredentialsFromEmail(EMAIL_ADDRESS))
                     .thenReturn(new UserCredentials().withMfaMethods(List.of(mfaMethod)));
             when(passkeysService.hasActivePasskey(userProfile.getPublicSubjectID(), SESSION_ID))
                     .thenReturn(Result.success(hasActivePasskey));
 
-            var result = handler.handleRequest(userExistsRequest(EMAIL_ADDRESS, true), context);
+            var result = handler.handleRequest(userExistsRequest(EMAIL_ADDRESS), context);
 
             assertThat(result, hasStatus(200));
             var checkUserExistsResponse =
@@ -738,7 +741,7 @@ class CheckUserExistsHandlerTest {
                             Result.failure(
                                     PasskeyRetrieveError.ERROR_RESPONSE_FROM_PASSKEY_RETRIEVE));
 
-            var result = handler.handleRequest(userExistsRequest(EMAIL_ADDRESS, true), context);
+            var result = handler.handleRequest(userExistsRequest(EMAIL_ADDRESS), context);
 
             assertThat(result, hasStatus(200));
             var checkUserExistsResponse =
@@ -805,10 +808,7 @@ class CheckUserExistsHandlerTest {
         var event =
                 new APIGatewayProxyRequestEvent()
                         .withHeaders(VALID_HEADERS)
-                        .withBody(
-                                format(
-                                        "{\"email\": \"%s\", \"supportPasskeyUsage\": false}",
-                                        mixedCaseEmail))
+                        .withBody(format("{\"email\": \"%s\"}", mixedCaseEmail))
                         .withRequestContext(contextWithSourceIp(IP_ADDRESS));
 
         var result = handler.handleRequest(event, context);
@@ -818,30 +818,6 @@ class CheckUserExistsHandlerTest {
                 objectMapper.readValue(result.getBody(), CheckUserExistsResponse.class);
         assertThat(checkUserExistsResponse.email(), equalTo(EMAIL_ADDRESS));
         verify(authenticationService, atLeastOnce()).getUserProfileByEmailMaybe(EMAIL_ADDRESS);
-    }
-
-    @Test
-    void shouldDefaultSupportPasskeyUsageToFalseWhenNotInRequestBody() throws Json.JsonException {
-        authSessionExists();
-        var userProfile =
-                generateUserProfile().withPhoneNumber(CommonTestVariables.UK_MOBILE_NUMBER);
-        setupUserProfileAndClient(Optional.of(userProfile));
-        when(authenticationService.getUserCredentialsFromEmail(EMAIL_ADDRESS))
-                .thenReturn(new UserCredentials().withMfaMethods(List.of()));
-
-        var event =
-                new APIGatewayProxyRequestEvent()
-                        .withHeaders(VALID_HEADERS)
-                        .withBody(format("{\"email\": \"%s\"}", EMAIL_ADDRESS))
-                        .withRequestContext(contextWithSourceIp(IP_ADDRESS));
-
-        var result = handler.handleRequest(event, context);
-
-        assertThat(result, hasStatus(200));
-        var checkUserExistsResponse =
-                objectMapper.readValue(result.getBody(), CheckUserExistsResponse.class);
-        assertNull(checkUserExistsResponse.hasActivePasskey());
-        verifyNoInteractions(passkeysService);
     }
 
     private static Stream<Arguments>
@@ -927,32 +903,6 @@ class CheckUserExistsHandlerTest {
 
         assertThat(result, hasStatus(400));
         assertThat(result, hasJsonBody(ErrorResponse.EMAIL_ADDRESS_EMPTY));
-    }
-
-    @Test
-    void shouldCallPasskeysServiceWhenSupportPasskeyUsageIsTrue() throws Json.JsonException {
-        authSessionExists();
-        var userProfile =
-                generateUserProfile().withPhoneNumber(CommonTestVariables.UK_MOBILE_NUMBER);
-        setupUserProfileAndClient(Optional.of(userProfile));
-        when(authenticationService.getUserCredentialsFromEmail(EMAIL_ADDRESS))
-                .thenReturn(new UserCredentials().withMfaMethods(List.of()));
-        when(passkeysService.hasActivePasskey(userProfile.getPublicSubjectID(), SESSION_ID))
-                .thenReturn(Result.success(true));
-
-        var event =
-                new APIGatewayProxyRequestEvent()
-                        .withHeaders(VALID_HEADERS)
-                        .withBody(
-                                format(
-                                        "{\"email\": \"%s\", \"supportPasskeyUsage\": true}",
-                                        EMAIL_ADDRESS))
-                        .withRequestContext(contextWithSourceIp(IP_ADDRESS));
-
-        var result = handler.handleRequest(event, context);
-
-        assertThat(result, hasStatus(200));
-        verify(passkeysService).hasActivePasskey(userProfile.getPublicSubjectID(), SESSION_ID);
     }
 
     @Test
@@ -1066,7 +1016,7 @@ class CheckUserExistsHandlerTest {
         return new UserProfile()
                 .withEmail(EMAIL_ADDRESS)
                 .withEmailVerified(true)
-                .withPublicSubjectID(new Subject().getValue())
+                .withPublicSubjectID(PUBLIC_SUBJECT_ID)
                 .withSubjectID(SUBJECT.getValue())
                 .withCreated(YESTERDAY)
                 .withTermsAndConditions(
@@ -1093,17 +1043,9 @@ class CheckUserExistsHandlerTest {
     }
 
     private APIGatewayProxyRequestEvent userExistsRequest(String email) {
-        return userExistsRequest(email, false);
-    }
-
-    private APIGatewayProxyRequestEvent userExistsRequest(
-            String email, boolean supportPasskeyUsage) {
         return new APIGatewayProxyRequestEvent()
                 .withHeaders(VALID_HEADERS)
-                .withBody(
-                        format(
-                                "{\"email\": \"%s\", \"supportPasskeyUsage\": %s}",
-                                email, supportPasskeyUsage))
+                .withBody(format("{\"email\": \"%s\"}", email))
                 .withRequestContext(contextWithSourceIp(IP_ADDRESS));
     }
 

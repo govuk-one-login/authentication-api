@@ -148,7 +148,7 @@ public abstract class HandlerIntegrationTest<Q, S> {
                 }
             };
 
-    protected static ConfigurationService supportPasskeysAndTxmaEnabledConfigurationService(
+    protected static ConfigurationService txmaEnabledConfigurationService(
             String accountDataBaseUri) {
         return new IntegrationTestConfigurationService(
                 notificationsQueue, tokenSigner, configurationParameters) {
@@ -156,11 +156,6 @@ public abstract class HandlerIntegrationTest<Q, S> {
             @Override
             public String getTxmaAuditQueueUrl() {
                 return txmaAuditQueue.getQueueUrl();
-            }
-
-            @Override
-            public boolean supportPasskeys() {
-                return true;
             }
 
             @Override

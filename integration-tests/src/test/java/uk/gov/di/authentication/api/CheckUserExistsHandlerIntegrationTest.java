@@ -631,8 +631,7 @@ class CheckUserExistsHandlerIntegrationTest extends ApiGatewayHandlerIntegration
                 throws JsonException {
             handler =
                     new CheckUserExistsHandler(
-                            supportPasskeysAndTxmaEnabledConfigurationService(
-                                    accountDataApiBaseUri));
+                            txmaEnabledConfigurationService(accountDataApiBaseUri));
 
             var sessionId = setupUserAndSession(TEST_EMAIL_1, MFAMethodType.SMS);
             var publicSubjectId = userStore.getPublicSubjectIdForEmail(TEST_EMAIL_1);
@@ -665,7 +664,7 @@ class CheckUserExistsHandlerIntegrationTest extends ApiGatewayHandlerIntegration
                                             .withStatus(200)
                                             .withBody(passkeysResponseWithActivePasskey)));
 
-            var request = new CheckUserExistsRequest(TEST_EMAIL_1, true);
+            var request = new CheckUserExistsRequest(TEST_EMAIL_1);
             var response =
                     makeRequest(
                             Optional.of(request),
