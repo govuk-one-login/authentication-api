@@ -1239,7 +1239,7 @@ Resources:
     Type: AWS::IAM::ManagedPolicy
     Properties:
       Description: !Sub
-        - "IAM policy for managing read permissions to the ${Env}-authentication-attempt table"
+        - "IAM policy for managing read, write, and delete permissions to the ${Env}-authentication-attempt table"
         - Env: !If [UseSubEnvironment, !Ref SubEnvironment, !Ref Environment]
       Path: !Sub
         - /${Env}/oidc-shared/
