@@ -24,6 +24,7 @@ import uk.gov.di.authentication.frontendapi.entity.amc.AMCFailureReason;
 import uk.gov.di.authentication.frontendapi.entity.amc.AMCScope;
 import uk.gov.di.authentication.frontendapi.entity.amc.AccessTokenConfig;
 import uk.gov.di.authentication.frontendapi.entity.amc.JourneyOutcomeError;
+import uk.gov.di.authentication.frontendapi.entity.amc.TransportJWTConfig;
 import uk.gov.di.authentication.shared.entity.AuthSessionItem;
 import uk.gov.di.authentication.shared.entity.JwtFailureReason;
 import uk.gov.di.authentication.shared.entity.Result;
@@ -66,15 +67,16 @@ public class AMCService {
 
     public Result<AMCFailureReason, AMCAuthorizationUrlAndCookie> buildAuthorizationResult(
             String internalPairwiseSubject,
-            AMCScope amcScope,
+            TransportJWTConfig transportJWTConfig,
             AuthSessionItem authSessionItem,
             String publicSubjectId,
-            String amcRedirectUri,
             List<AccessTokenConfig> accessTokenConfigs,
             RSAPublicKey publicEncryptionKey,
             String encryptionKeyId,
             State state) {
         LOG.info("Building AMC authorization URL");
+        var amcScope = transportJWTConfig.scope();
+        var amcRedirectUri = transportJWTConfig.redirectUri();
 
         return createTransportJWTAndAmcCookie(
                         internalPairwiseSubject,

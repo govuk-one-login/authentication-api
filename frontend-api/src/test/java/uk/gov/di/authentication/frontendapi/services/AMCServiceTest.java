@@ -45,6 +45,7 @@ import uk.gov.di.authentication.frontendapi.entity.amc.AMCFailureReason;
 import uk.gov.di.authentication.frontendapi.entity.amc.AMCScope;
 import uk.gov.di.authentication.frontendapi.entity.amc.AccessTokenConfig;
 import uk.gov.di.authentication.frontendapi.entity.amc.JourneyOutcomeError;
+import uk.gov.di.authentication.frontendapi.entity.amc.TransportJWTConfig;
 import uk.gov.di.authentication.shared.entity.AccessTokenScope;
 import uk.gov.di.authentication.shared.entity.AccountDataScope;
 import uk.gov.di.authentication.shared.entity.AuthSessionItem;
@@ -213,13 +214,13 @@ class AMCServiceTest {
         @MethodSource("accessTokenConfigs")
         void shouldBuildAuthorizationUrlWithValidJWT(List<AccessTokenConfig> accessTokenConfigs)
                 throws Exception {
+            var transportJWTConfig = new TransportJWTConfig(AMCScope.ACCOUNT_DELETE, REDIRECT_URI);
             var result =
                     amcService.buildAuthorizationResult(
                             INTERNAL_PAIRWISE_ID,
-                            AMCScope.ACCOUNT_DELETE,
+                            transportJWTConfig,
                             authSessionItem,
                             PUBLIC_SUBJECT,
-                            REDIRECT_URI,
                             accessTokenConfigs,
                             TEST_PUBLIC_ENCRYPTION_KEY,
                             "test-key-id",
@@ -274,14 +275,14 @@ class AMCServiceTest {
         void shouldReturnFailureWhenKmsSigningFails() {
             when(jwtService.signJWT(any(JWTClaimsSet.class), any(String.class)))
                     .thenReturn(Result.failure(JwtFailureReason.SIGNING_ERROR));
+            var transportJWTConfig = new TransportJWTConfig(AMCScope.ACCOUNT_DELETE, REDIRECT_URI);
 
             var result =
                     amcService.buildAuthorizationResult(
                             INTERNAL_PAIRWISE_ID,
-                            AMCScope.ACCOUNT_DELETE,
+                            transportJWTConfig,
                             authSessionItem,
                             PUBLIC_SUBJECT,
-                            REDIRECT_URI,
                             ACCESS_TOKEN_CONFIG,
                             TEST_PUBLIC_ENCRYPTION_KEY,
                             "test-key-id",
@@ -295,14 +296,14 @@ class AMCServiceTest {
         void shouldReturnFailureWhenSignatureTranscodingFails() {
             when(jwtService.signJWT(any(JWTClaimsSet.class), any(String.class)))
                     .thenReturn(Result.failure(JwtFailureReason.TRANSCODING_ERROR));
+            var transportJWTConfig = new TransportJWTConfig(AMCScope.ACCOUNT_DELETE, REDIRECT_URI);
 
             var result =
                     amcService.buildAuthorizationResult(
                             INTERNAL_PAIRWISE_ID,
-                            AMCScope.ACCOUNT_DELETE,
+                            transportJWTConfig,
                             authSessionItem,
                             PUBLIC_SUBJECT,
-                            REDIRECT_URI,
                             ACCESS_TOKEN_CONFIG,
                             TEST_PUBLIC_ENCRYPTION_KEY,
                             "test-key-id",
@@ -343,13 +344,14 @@ class AMCServiceTest {
                             jwtService,
                             accessTokenConstructorService);
 
+            var transportJWTConfig = new TransportJWTConfig(AMCScope.ACCOUNT_DELETE, REDIRECT_URI);
+
             var result =
                     serviceWithMockJwt.buildAuthorizationResult(
                             INTERNAL_PAIRWISE_ID,
-                            AMCScope.ACCOUNT_DELETE,
+                            transportJWTConfig,
                             authSessionItem,
                             PUBLIC_SUBJECT,
-                            REDIRECT_URI,
                             ACCESS_TOKEN_CONFIG,
                             TEST_PUBLIC_ENCRYPTION_KEY,
                             "test-key-id",
@@ -375,13 +377,14 @@ class AMCServiceTest {
                             jwtService,
                             externalApiAccessTokenService);
 
+            var transportJWTConfig = new TransportJWTConfig(AMCScope.ACCOUNT_DELETE, REDIRECT_URI);
+
             var result =
                     serviceWithMockJwt.buildAuthorizationResult(
                             INTERNAL_PAIRWISE_ID,
-                            AMCScope.ACCOUNT_DELETE,
+                            transportJWTConfig,
                             authSessionItem,
                             PUBLIC_SUBJECT,
-                            REDIRECT_URI,
                             ACCESS_TOKEN_CONFIG,
                             TEST_PUBLIC_ENCRYPTION_KEY,
                             "test-key-id",
