@@ -213,6 +213,10 @@ public class ConfigurationService
         return Integer.parseInt(System.getenv().getOrDefault("CODE_AUTH_APP_ALLOWED_WINDOWS", "9"));
     }
 
+    public long getCodeRequestCountTTL() {
+        return Long.parseLong(System.getenv().getOrDefault("CODE_REQUEST_COUNT_TTL", "3600"));
+    }
+
     public String getBulkUserEmailType() {
         String value = System.getenv().get("BULK_USER_EMAIL_TYPE");
         if (value == null || value.isEmpty()) {

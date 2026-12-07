@@ -130,10 +130,10 @@ public class AuthenticationAttemptsService extends BaseDynamoService<Authenticat
         update(updateItemRequest);
     }
 
-    public int getCount(String internalSubjectId, JourneyType journeyType, CountType countType) {
+    public int getCount(String identifier, JourneyType journeyType, CountType countType) {
         long currentTimestamp = NowHelper.now().toInstant().getEpochSecond();
         var authenticationAttemptRecord =
-                get(internalSubjectId, buildSortKey(journeyType, countType))
+                get(identifier, buildSortKey(journeyType, countType))
                         .filter(t -> t.getTimeToLive() > currentTimestamp);
         if (authenticationAttemptRecord.isEmpty()) {
             return 0;
@@ -144,12 +144,12 @@ public class AuthenticationAttemptsService extends BaseDynamoService<Authenticat
         // TODO remove temporary ZDD measure to sum deprecated count types
         if (countType.equals(CountType.ENTER_MFA_CODE)) {
             count +=
-                    get(internalSubjectId, buildSortKey(journeyType, CountType.ENTER_SMS_CODE))
+                    get(identifier, buildSortKey(journeyType, CountType.ENTER_SMS_CODE))
                                     .filter(t -> t.getTimeToLive() > currentTimestamp)
                                     .map(AuthenticationAttempts::getCount)
                                     .orElse(0)
                             + get(
-                                            internalSubjectId,
+                                            identifier,
                                             buildSortKey(
                                                     journeyType, CountType.ENTER_AUTH_APP_CODE))
                                     .filter(t -> t.getTimeToLive() > currentTimestamp)
@@ -167,6 +167,7 @@ public class AuthenticationAttemptsService extends BaseDynamoService<Authenticat
         Arrays.stream(CountType.values())
                 // TODO remove temporary ZDD measure to sum deprecated count types
                 .filter(t -> t != CountType.ENTER_SMS_CODE && t != CountType.ENTER_AUTH_APP_CODE)
+                .filter(t -> t != CountType.REQUEST_SMS_CODE)
                 .forEach(
                         countType -> {
                             var count =
