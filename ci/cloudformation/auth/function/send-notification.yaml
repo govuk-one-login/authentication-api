@@ -98,6 +98,7 @@ Resources:
         - !Ref AuditEventsSnsPolicy
         - !Ref AuditSigningKeyLambdaKmsSigningPolicy
         - !Ref AuthInternalApiTxMAAuditQueueAccessPolicy
+        - !Ref DynamoAuthenticationAttemptReadWriteDeletePolicy
         - !Ref DynamoAuthSessionStoreReadWriteAccessPolicy
         - !Ref DynamoClientRegistryReadAccessPolicy
         - !Ref DynamoEmailCheckResultReadAccessPolicy
