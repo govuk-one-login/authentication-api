@@ -8,6 +8,7 @@ import com.nimbusds.jose.crypto.RSADecrypter;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jwt.EncryptedJWT;
+import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.oauth2.sdk.id.Subject;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -72,6 +73,7 @@ class AMCAuthorizeHandlerIntegrationTest extends ApiGatewayHandlerIntegrationTes
     private static WireMockServer wireMockServer;
     private String sessionId;
     private static final String CLIENT_SESSION_ID = "a-client-session-id";
+    private static final String CLIENT_ID = "test-client";
 
     @SystemStub static EnvironmentVariables environment = new EnvironmentVariables();
 
@@ -158,7 +160,7 @@ class AMCAuthorizeHandlerIntegrationTest extends ApiGatewayHandlerIntegrationTes
         authSessionStore.addSession(sessionId);
         authSessionStore.addEmailToSession(sessionId, USER_EMAIL);
         authSessionStore.addInternalCommonSubjectIdToSession(sessionId, internalCommonSubjectId);
-        authSessionStore.addClientIdToSession(sessionId, "test-client");
+        authSessionStore.addClientIdToSession(sessionId, CLIENT_ID);
         authSessionStore.addRpSectorIdentifierHostToSession(sessionId, "test.com");
         authSessionStore.addHasVerifiedWithPasswordAndMfaToSession(sessionId, true, true);
 
@@ -172,10 +174,10 @@ class AMCAuthorizeHandlerIntegrationTest extends ApiGatewayHandlerIntegrationTes
 
         var requestBody =
                 """
-                {
-                    "journeyType": "%s"
+                    {
+                        "journeyType": "%s"
                     }
-                """
+                    """
                         .formatted(amcJourneyType);
         var response =
                 makeRequest(
@@ -217,6 +219,10 @@ class AMCAuthorizeHandlerIntegrationTest extends ApiGatewayHandlerIntegrationTes
         assertFalse(amcCookie.isEmpty());
         RSADecrypter decrypter = new RSADecrypter(rsaKey.toPrivateKey());
         assertDoesNotThrow(() -> encryptedJWT.decrypt(decrypter));
+
+        JWTClaimsSet transportJwtClaims = encryptedJWT.getPayload().toSignedJWT().getJWTClaimsSet();
+        var expectedRpClientId = amcJourneyType == AMCJourneyType.SSAD ? CLIENT_ID : null;
+        assertEquals(expectedRpClientId, transportJwtClaims.getClaim("rp_client_id"));
     }
 
     private static Stream<Arguments> jwksDelaysAndConfiguredTimeoutsToExpectedSuccess() {
@@ -301,11 +307,12 @@ class AMCAuthorizeHandlerIntegrationTest extends ApiGatewayHandlerIntegrationTes
 
         var requestBody =
                 """
-                {
-                    "journeyType": "%s"
+                    {
+                        "journeyType": "%s"
                     }
-                """
+                    """
                         .formatted(amcJourneyType);
+
         var response =
                 makeRequest(
                         Optional.of(requestBody),

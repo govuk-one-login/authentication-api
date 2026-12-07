@@ -23,6 +23,7 @@ import uk.gov.di.authentication.frontendapi.entity.amc.AMCAuthorizeResponse;
 import uk.gov.di.authentication.frontendapi.entity.amc.AMCFailureReason;
 import uk.gov.di.authentication.frontendapi.entity.amc.AMCJourneyType;
 import uk.gov.di.authentication.frontendapi.entity.amc.AMCScope;
+import uk.gov.di.authentication.frontendapi.entity.amc.TransportJWTConfig;
 import uk.gov.di.authentication.frontendapi.errormapper.AMCFailureHttpMapper;
 import uk.gov.di.authentication.frontendapi.services.AMCService;
 import uk.gov.di.authentication.shared.domain.CloudwatchMetrics;
@@ -154,10 +155,9 @@ class AMCAuthorizeHandlerTest {
                             REDIRECT_URL_RETURNED_FROM_AUTHORIZATION, AMC_COOKIE);
             when(amcService.buildAuthorizationResult(
                             eq(INTERNAL_COMMON_SUBJECT_ID),
-                            any(),
+                            any(TransportJWTConfig.class),
                             eq(authSession),
                             eq(PUBLIC_SUBJECT_ID),
-                            anyString(),
                             anyList(),
                             any(RSAPublicKey.class),
                             anyString(),
@@ -195,18 +195,22 @@ class AMCAuthorizeHandlerTest {
 
             var expectedRedirectUri =
                     request.amcJourneyType()
-                            .getTransportJwtConfig(configurationService)
+                            .getTransportJwtConfig(configurationService, CLIENT_ID)
                             .redirectUri();
             var expectedAccessTokenConfigs =
                     request.amcJourneyType().getAccessTokenConfigs(configurationService);
+            var expectedTransportJwtConfig =
+                    new TransportJWTConfig(
+                            expectedAmcScope,
+                            expectedRedirectUri,
+                            expectedAmcScope == AMCScope.ACCOUNT_DELETE ? CLIENT_ID : null);
             var stateCaptor = ArgumentCaptor.forClass(State.class);
             verify(amcService)
                     .buildAuthorizationResult(
                             eq(INTERNAL_COMMON_SUBJECT_ID),
-                            eq(expectedAmcScope),
+                            eq(expectedTransportJwtConfig),
                             eq(authSession),
                             eq(PUBLIC_SUBJECT_ID),
-                            eq(expectedRedirectUri),
                             eq(expectedAccessTokenConfigs),
                             any(RSAPublicKey.class),
                             anyString(),
@@ -248,6 +252,23 @@ class AMCAuthorizeHandlerTest {
             verify(cloudwatchMetricsService)
                     .incrementCounter(
                             CloudwatchMetrics.AMC_AUTHORISATION_REQUESTED, expectedDimensions);
+        }
+
+        @Test
+        void shouldReturnSuccessfulResponseWhenJourneyTypeIsPasskeyCreateAndRpClientIdIsNull() {
+            var authSessionWithNullClientId = authSession.withClientId(null);
+            when(authSessionService.getSessionFromRequestHeaders(anyMap()))
+                    .thenReturn(Optional.of(authSessionWithNullClientId));
+
+            var request = new AMCAuthorizeRequest(AMCJourneyType.PASSKEY_CREATE);
+            var result =
+                    handler.handleRequestWithUserContext(
+                            EVENT_WITH_VALID_HEADERS, context, request, userContext);
+
+            var expectedResponse =
+                    new AMCAuthorizeResponse(REDIRECT_URL_RETURNED_FROM_AUTHORIZATION, AMC_COOKIE);
+            assertEquals(200, result.getStatusCode());
+            assertThat(result, hasJsonBody(expectedResponse));
         }
 
         private static Stream<Arguments> amcJourneyTypeAndExpectedScope() {
@@ -351,7 +372,7 @@ class AMCAuthorizeHandlerTest {
             verifyFailureGettingAuthorisationMetricEmitted("SSADNotPermitted", AMCJourneyType.SSAD);
             verify(amcService, never())
                     .buildAuthorizationResult(
-                            any(), any(), any(), any(), any(), any(), any(), any(), any());
+                            any(), any(), any(), any(), any(), any(), any(), any());
         }
 
         @Test
@@ -404,14 +425,43 @@ class AMCAuthorizeHandlerTest {
                     AMCFailureReason.JWKS_RETRIEVAL_ERROR.getValue(), AMCJourneyType.SSAD);
         }
 
+        private static Stream<Arguments> invalidRpClientId() {
+            return Stream.of(Arguments.of((String) null), Arguments.of(""), Arguments.of("     "));
+        }
+
+        @ParameterizedTest
+        @MethodSource("invalidRpClientId")
+        void shouldReturn400WhenRpClientIdNotPresentInSsad(String rpClientId) {
+            var authSessionWithInvalidClientId = authSession.withClientId(rpClientId);
+            when(authSessionService.getSessionFromRequestHeaders(anyMap()))
+                    .thenReturn(Optional.of(authSessionWithInvalidClientId));
+
+            APIGatewayProxyResponseEvent result =
+                    handler.handleRequestWithUserContext(
+                            VALID_EVENT,
+                            context,
+                            new AMCAuthorizeRequest(AMCJourneyType.SSAD),
+                            userContext);
+
+            assertEquals(400, result.getStatusCode());
+            assertTrue(
+                    result.getBody()
+                            .contains(
+                                    ErrorResponse.AMC_AUTHORIZE_ACTION_NOT_PERMITTED.getMessage()));
+            verifyFailureGettingAuthorisationMetricEmitted(
+                    "MissingRpClientId", AMCJourneyType.SSAD);
+            verify(amcService, never())
+                    .buildAuthorizationResult(
+                            any(), any(), any(), any(), any(), any(), any(), any());
+        }
+
         @ParameterizedTest
         @EnumSource(AMCFailureReason.class)
         void shouldHandleAllFailureReasons(AMCFailureReason failureReason) {
             when(amcService.buildAuthorizationResult(
                             anyString(),
+                            any(TransportJWTConfig.class),
                             any(),
-                            any(),
-                            anyString(),
                             anyString(),
                             anyList(),
                             any(RSAPublicKey.class),

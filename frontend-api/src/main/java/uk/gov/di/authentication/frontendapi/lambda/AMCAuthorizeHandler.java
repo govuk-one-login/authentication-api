@@ -172,8 +172,20 @@ public class AMCAuthorizeHandler extends BaseFrontendHandler<AMCAuthorizeRequest
                     400, ErrorResponse.EMAIL_HAS_NO_USER_PROFILE);
         }
 
+        var isRpClientIdMissingForSSAD =
+                request.amcJourneyType() == AMCJourneyType.SSAD
+                        && (authSessionItem.getClientId() == null
+                                || authSessionItem.getClientId().isBlank());
+        if (isRpClientIdMissingForSSAD) {
+            LOG.warn("SSAD requires rpClientId as a claim in the transport JWT");
+            reportFailureRequestingAuthorisation("MissingRpClientId", request);
+            return generateApiGatewayProxyErrorResponse(
+                    400, ErrorResponse.AMC_AUTHORIZE_ACTION_NOT_PERMITTED);
+        }
+
         TransportJWTConfig transportJwtConfig =
-                request.amcJourneyType().getTransportJwtConfig(configurationService);
+                request.amcJourneyType()
+                        .getTransportJwtConfig(configurationService, authSessionItem.getClientId());
 
         reportAuthorizationRequested(userContext, input, request, transportJwtConfig.scope());
 
@@ -199,10 +211,9 @@ public class AMCAuthorizeHandler extends BaseFrontendHandler<AMCAuthorizeRequest
                                     try {
                                         return amcService.buildAuthorizationResult(
                                                 authSessionItem.getInternalCommonSubjectId(),
-                                                transportJwtConfig.scope(),
+                                                transportJwtConfig,
                                                 authSessionItem,
                                                 userProfile.getPublicSubjectID(),
-                                                transportJwtConfig.redirectUri(),
                                                 accessTokenConfigsForJourneyType,
                                                 rsaKey.toRSAPublicKey(),
                                                 rsaKey.getKeyID(),
