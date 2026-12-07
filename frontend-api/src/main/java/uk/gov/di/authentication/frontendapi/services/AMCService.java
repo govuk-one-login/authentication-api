@@ -87,7 +87,8 @@ public class AMCService {
                         accessTokenConfigs,
                         publicEncryptionKey,
                         encryptionKeyId,
-                        state)
+                        state,
+                        transportJWTConfig.rpClientId())
                 .map(
                         encryptedJWTAndAmcCookie -> {
                             AuthorizationRequest authRequest =
@@ -152,7 +153,8 @@ public class AMCService {
             List<AccessTokenConfig> accessTokenConfigs,
             RSAPublicKey publicEncryptionKey,
             String encryptionKeyId,
-            State state) {
+            State state,
+            String rpClientId) {
         Date issueTime = nowClock.now();
         Date transportJwtExpiry = nowClock.nowPlus(CLIENT_ASSERTION_LIFETIME, ChronoUnit.MINUTES);
 
@@ -183,6 +185,10 @@ public class AMCService {
                                             .subject(internalPairwiseSubject)
                                             .claim("email", authSessionItem.getEmailAddress())
                                             .claim("public_sub", publicSubjectId);
+
+                            if (rpClientId != null) {
+                                claimsBuilder.claim("rp_client_id", rpClientId);
+                            }
 
                             accessTokenMap.forEach(
                                     (claimName, accessToken) ->
