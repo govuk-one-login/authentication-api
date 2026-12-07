@@ -289,6 +289,7 @@ Conditions:
         ],
       ],
       !Equals [!Ref Environment, "dev"],
+      !Equals [!Ref Environment, "build"],
     ]
 
 Mappings:
