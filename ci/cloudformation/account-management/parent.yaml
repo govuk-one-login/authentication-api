@@ -290,6 +290,7 @@ Conditions:
       ],
       !Equals [!Ref Environment, "dev"],
       !Equals [!Ref Environment, "build"],
+      !Equals [!Ref Environment, "staging"],
     ]
 
 Mappings:
@@ -580,6 +581,7 @@ Mappings:
       argon2Iterations: "2"
       argon2Parallelism: "1"
       notifyApiKey: "{{resolve:secretsmanager:/deploy/staging/notify_api_key::::fc8effae-f978-4de8-9ada-c1dce5f88502}}"
+      accountInterventionServiceUri: "{{resolve:secretsmanager:/deploy/staging/account_intervention_service_uri}}"
     integration:
       accessTokenStoreTableEncryptionKey: arn:aws:kms:eu-west-2:761723964695:key/11fdf47e-ce54-4d47-a9cf-7544489a112a
       accountModifiersTableEncryptionKey: arn:aws:kms:eu-west-2:761723964695:key/1e526227-051b-4078-ae10-46bda94e71c4
@@ -636,6 +638,7 @@ Mappings:
       argon2Iterations: "2"
       argon2Parallelism: "1"
       notifyApiKey: "{{resolve:secretsmanager:/deploy/integration/notify_api_key}}"
+      accountInterventionServiceUri: "{{resolve:secretsmanager:/deploy/integration/account_intervention_service_uri}}"
     production:
       accessTokenStoreTableEncryptionKey: arn:aws:kms:eu-west-2:172348255554:key/730472f0-c7ba-4bda-a411-08cdaa65fe8a
       accountModifiersTableEncryptionKey: arn:aws:kms:eu-west-2:172348255554:key/075774c2-b836-452f-9684-dcd742146f81
@@ -692,6 +695,7 @@ Mappings:
       argon2Iterations: "2"
       argon2Parallelism: "1"
       notifyApiKey: "{{resolve:secretsmanager:/deploy/production/notify_api_key::::abdafb0d-3126-4647-87b2-7428292d6bed}}"
+      accountInterventionServiceUri: "{{resolve:secretsmanager:/deploy/production/account_intervention_service_uri}}"
   LambdaConfiguration:
     account-recovery:
       RunbookLink: "https://govukverify.atlassian.net/l/cp/LfLKwP4s"
