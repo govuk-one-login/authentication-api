@@ -93,21 +93,6 @@ public interface PermissionDecisions {
             JourneyType journeyType, PermissionContext permissionContext);
 
     /**
-     * Checks if a user is permitted to login.
-     *
-     * <p>This is an experimental method that could replace canReceivePassword.
-     *
-     * @param journeyType The type of authentication journey
-     * @param permissionContext The user's permission context
-     * @return A Result containing either a Decision or a DecisionError
-     */
-    @Experimental("Could be an alternative to canReceivePassword")
-    default Result<DecisionError, Decision> canLogin(
-            JourneyType journeyType, PermissionContext permissionContext) {
-        return canReceiveEmailAddress(journeyType, permissionContext);
-    }
-
-    /**
      * Checks if a user is permitted to start an authentication journey.
      *
      * @param journeyType The type of authentication journey
