@@ -57,6 +57,7 @@ import static uk.gov.di.authentication.frontendapi.domain.FrontendAuditableEvent
 import static uk.gov.di.authentication.frontendapi.domain.FrontendAuditableEvent.AUTH_UPDATE_PROFILE_PHONE_NUMBER;
 import static uk.gov.di.authentication.shared.services.CodeStorageService.CODE_BLOCKED_KEY_PREFIX;
 import static uk.gov.di.authentication.sharedtest.helper.AuditAssertionsHelper.assertAuditEventExpectations;
+import static uk.gov.di.authentication.sharedtest.helper.AuditAssertionsHelper.assertNoTxmaAuditEventsReceived;
 import static uk.gov.di.authentication.sharedtest.helper.CommonTestVariables.INTERNATIONAL_MOBILE_NUMBER;
 import static uk.gov.di.authentication.sharedtest.matchers.APIGatewayProxyResponseEventMatcher.hasJsonBody;
 import static uk.gov.di.authentication.sharedtest.matchers.APIGatewayProxyResponseEventMatcher.hasStatus;
@@ -970,6 +971,30 @@ class VerifyMfaCodeHandlerIntegrationTest extends ApiGatewayHandlerIntegrationTe
 
         assertThat(response, hasStatus(400));
         assertThat(response, hasJsonBody(ErrorResponse.REQUEST_MISSING_PARAMS));
+    }
+
+    @ParameterizedTest
+    @MethodSource("verifyMfaCodeRequest")
+    void whenUserAccountNoLongerExistsReturn400AndDoNotRecreateAccount(
+            JourneyType journeyType, String profileInformation) {
+        setUpAuthAppRequest(journeyType);
+        userStore.deleteUserCredentials(EMAIL_ADDRESS);
+        userStore.deleteUserProfile(EMAIL_ADDRESS);
+        var code = AUTH_APP_STUB.getAuthAppOneTimeCode(AUTH_APP_SECRET_BASE_32);
+        var codeRequest =
+                new VerifyMfaCodeRequest(
+                        MFAMethodType.AUTH_APP, code, journeyType, profileInformation);
+
+        var response =
+                makeRequest(
+                        Optional.of(codeRequest),
+                        constructFrontendHeaders(sessionId, CLIENT_SESSION_ID),
+                        Map.of());
+
+        assertThat(response, hasStatus(400));
+        assertThat(response, hasJsonBody(ErrorResponse.EMAIL_HAS_NO_USER_PROFILE));
+        assertNoTxmaAuditEventsReceived(txmaAuditQueue);
+        assertThat(userStore.userExists(EMAIL_ADDRESS), equalTo(false));
     }
 
     @ParameterizedTest
