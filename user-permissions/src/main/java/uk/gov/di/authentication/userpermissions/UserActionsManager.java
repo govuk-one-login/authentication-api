@@ -150,13 +150,11 @@ public class UserActionsManager {
         getAuthSessionService().updateSession(resetSession);
     }
 
-    public Result<TrackingError, Void> incorrectEmailOtpReceived(
-            JourneyType journeyType, PermissionContext permissionContext) {
+    public Result<TrackingError, Void> incorrectEmailOtpReceived() {
         return Result.success(null);
     }
 
-    public Result<TrackingError, Void> correctEmailOtpReceived(
-            JourneyType journeyType, PermissionContext permissionContext) {
+    public Result<TrackingError, Void> correctEmailOtpReceived() {
         return Result.success(null);
     }
 
@@ -261,8 +259,7 @@ public class UserActionsManager {
         return Result.success(null);
     }
 
-    public Result<TrackingError, Void> incorrectSmsOtpReceived(
-            JourneyType journeyType, PermissionContext permissionContext) {
+    public Result<TrackingError, Void> incorrectSmsOtpReceived() {
         return Result.success(null);
     }
 
@@ -273,8 +270,7 @@ public class UserActionsManager {
         return Result.success(null);
     }
 
-    public Result<TrackingError, Void> incorrectAuthAppOtpReceived(
-            JourneyType journeyType, PermissionContext permissionContext) {
+    public Result<TrackingError, Void> incorrectAuthAppOtpReceived() {
         return Result.success(null);
     }
 

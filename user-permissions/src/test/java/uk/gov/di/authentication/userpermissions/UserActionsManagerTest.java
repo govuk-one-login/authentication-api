@@ -708,10 +708,8 @@ class UserActionsManagerTest {
                             .isSuccess());
             assertTrue(
                     userActionsManager.sentEmailOtpNotification(journeyType, context).isSuccess());
-            assertTrue(
-                    userActionsManager.incorrectEmailOtpReceived(journeyType, context).isSuccess());
-            assertTrue(
-                    userActionsManager.correctEmailOtpReceived(journeyType, context).isSuccess());
+            assertTrue(userActionsManager.incorrectEmailOtpReceived().isSuccess());
+            assertTrue(userActionsManager.correctEmailOtpReceived().isSuccess());
             assertTrue(
                     userActionsManager.incorrectPasswordReceived(journeyType, context).isSuccess());
             assertTrue(userActionsManager.createdPassword(journeyType, context).isSuccess());
@@ -719,13 +717,9 @@ class UserActionsManagerTest {
                     userActionsManager.correctPasswordReceived(journeyType, context).isSuccess());
             assertTrue(userActionsManager.passwordReset(journeyType, context).isSuccess());
             assertTrue(userActionsManager.sentSmsOtpNotification(journeyType, context).isSuccess());
-            assertTrue(
-                    userActionsManager.incorrectSmsOtpReceived(journeyType, context).isSuccess());
+            assertTrue(userActionsManager.incorrectSmsOtpReceived().isSuccess());
             assertTrue(userActionsManager.correctSmsOtpReceived(journeyType, context).isSuccess());
-            assertTrue(
-                    userActionsManager
-                            .incorrectAuthAppOtpReceived(journeyType, context)
-                            .isSuccess());
+            assertTrue(userActionsManager.incorrectAuthAppOtpReceived().isSuccess());
             assertTrue(
                     userActionsManager.correctAuthAppOtpReceived(journeyType, context).isSuccess());
         }
