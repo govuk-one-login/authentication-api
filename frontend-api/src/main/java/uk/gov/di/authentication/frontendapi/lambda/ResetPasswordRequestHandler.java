@@ -392,8 +392,7 @@ public class ResetPasswordRequestHandler extends BaseFrontendHandler<ResetPasswo
         }
 
         var canVerifyResult =
-                permissionDecisionManager.canVerifyEmailOtp(
-                        JourneyType.PASSWORD_RESET, permissionContext);
+                permissionDecisionManager.canVerifyEmailOtp(JourneyType.PASSWORD_RESET, email);
 
         if (canVerifyResult.isSuccess()
                 && canVerifyResult.getSuccess() instanceof Decision.TemporarilyLockedOut) {

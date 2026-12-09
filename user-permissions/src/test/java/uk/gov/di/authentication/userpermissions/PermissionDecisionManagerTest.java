@@ -259,8 +259,7 @@ class PermissionDecisionManagerTest {
                     new PermissionContext("subject", "pairwise", null, new AuthSessionItem(), null);
 
             var result =
-                    permissionDecisionManager.canVerifyEmailOtp(
-                            JourneyType.REGISTRATION, userContext);
+                    permissionDecisionManager.canVerifyEmailOtp(JourneyType.REGISTRATION, null);
 
             assertTrue(result.isFailure());
             assertEquals(DecisionError.INVALID_USER_CONTEXT, result.getFailure());
@@ -268,10 +267,7 @@ class PermissionDecisionManagerTest {
 
         @Test
         void shouldReturnPermittedForNonPasswordResetJourney() {
-            var userContext = createUserContext(0);
-
-            var result =
-                    permissionDecisionManager.canVerifyEmailOtp(JourneyType.SIGN_IN, userContext);
+            var result = permissionDecisionManager.canVerifyEmailOtp(JourneyType.SIGN_IN, EMAIL);
 
             assertTrue(result.isSuccess(), "Expected result to be successful");
             var decision =
@@ -284,7 +280,6 @@ class PermissionDecisionManagerTest {
 
         @Test
         void shouldReturnPermittedWhenNotBlocked() {
-            var userContext = createUserContext(0);
             var codeRequestType =
                     CodeRequestType.getCodeRequestType(
                             RESET_PASSWORD_WITH_CODE, JourneyType.PASSWORD_RESET);
@@ -294,8 +289,7 @@ class PermissionDecisionManagerTest {
             when(codeStorageService.getIncorrectMfaCodeAttemptsCount(EMAIL)).thenReturn(5);
 
             var result =
-                    permissionDecisionManager.canVerifyEmailOtp(
-                            JourneyType.PASSWORD_RESET, userContext);
+                    permissionDecisionManager.canVerifyEmailOtp(JourneyType.PASSWORD_RESET, EMAIL);
 
             assertTrue(result.isSuccess(), "Expected result to be successful");
             var decision =
@@ -308,7 +302,6 @@ class PermissionDecisionManagerTest {
 
         @Test
         void shouldReturnLockedOutWhenBlockedForAttempts() {
-            var userContext = createUserContext(0);
             var codeRequestType =
                     CodeRequestType.getCodeRequestType(
                             RESET_PASSWORD_WITH_CODE, JourneyType.PASSWORD_RESET);
@@ -318,8 +311,7 @@ class PermissionDecisionManagerTest {
             when(codeStorageService.getIncorrectMfaCodeAttemptsCount(EMAIL)).thenReturn(5);
 
             var result =
-                    permissionDecisionManager.canVerifyEmailOtp(
-                            JourneyType.PASSWORD_RESET, userContext);
+                    permissionDecisionManager.canVerifyEmailOtp(JourneyType.PASSWORD_RESET, EMAIL);
 
             assertTrue(result.isSuccess(), "Expected result to be successful");
             var lockedOut =
@@ -335,14 +327,12 @@ class PermissionDecisionManagerTest {
 
         @Test
         void shouldReturnLockedOutForRegistrationWhenCodeEntryBlockExists() {
-            var userContext = createUserContext(0);
             when(codeStorageService.isBlockedForEmail(
                             EMAIL, CODE_BLOCKED_KEY_PREFIX + CodeRequestType.EMAIL_REGISTRATION))
                     .thenReturn(true);
 
             var result =
-                    permissionDecisionManager.canVerifyEmailOtp(
-                            JourneyType.REGISTRATION, userContext);
+                    permissionDecisionManager.canVerifyEmailOtp(JourneyType.REGISTRATION, EMAIL);
 
             assertTrue(result.isSuccess());
             var lockedOut =
@@ -354,7 +344,6 @@ class PermissionDecisionManagerTest {
 
         @Test
         void shouldReturnLockedOutForAccountRecoveryWhenCodeEntryBlockExists() {
-            var userContext = createUserContext(0);
             when(codeStorageService.isBlockedForEmail(
                             EMAIL,
                             CODE_BLOCKED_KEY_PREFIX + CodeRequestType.EMAIL_ACCOUNT_RECOVERY))
@@ -362,7 +351,7 @@ class PermissionDecisionManagerTest {
 
             var result =
                     permissionDecisionManager.canVerifyEmailOtp(
-                            JourneyType.ACCOUNT_RECOVERY, userContext);
+                            JourneyType.ACCOUNT_RECOVERY, EMAIL);
 
             assertTrue(result.isSuccess());
             var lockedOut =

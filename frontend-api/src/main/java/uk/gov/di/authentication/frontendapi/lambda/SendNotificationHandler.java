@@ -494,7 +494,7 @@ public class SendNotificationHandler extends BaseFrontendHandler<SendNotificatio
                 notificationType.isForPhoneNumber()
                         ? permissionDecisionManager.canVerifyMfaOtp(journeyType, permissionContext)
                         : permissionDecisionManager.canVerifyEmailOtp(
-                                journeyType, permissionContext);
+                                journeyType, permissionContext.emailAddress());
 
         if (canVerifyResult.isFailure()) {
             return Optional.of(

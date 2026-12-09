@@ -145,8 +145,8 @@ public class PermissionDecisionManager {
     }
 
     public Result<DecisionError, Decision> canVerifyEmailOtp(
-            JourneyType journeyType, PermissionContext permissionContext) {
-        if (permissionContext.emailAddress() == null) {
+            JourneyType journeyType, String emailAddress) {
+        if (emailAddress == null) {
             return Result.failure(DecisionError.INVALID_USER_CONTEXT);
         }
 
@@ -157,12 +157,9 @@ public class PermissionDecisionManager {
 
         var codeAttemptsBlockedKeyPrefix = CODE_BLOCKED_KEY_PREFIX + codeRequestType;
 
-        if (getCodeStorageService()
-                .isBlockedForEmail(
-                        permissionContext.emailAddress(), codeAttemptsBlockedKeyPrefix)) {
+        if (getCodeStorageService().isBlockedForEmail(emailAddress, codeAttemptsBlockedKeyPrefix)) {
             int attemptCount =
-                    getCodeStorageService()
-                            .getIncorrectMfaCodeAttemptsCount(permissionContext.emailAddress());
+                    getCodeStorageService().getIncorrectMfaCodeAttemptsCount(emailAddress);
             return Result.success(
                     createTemporarilyLockedOut(
                             ForbiddenReason.EXCEEDED_INCORRECT_EMAIL_OTP_SUBMISSION_LIMIT,
@@ -170,9 +167,7 @@ public class PermissionDecisionManager {
                             false));
         }
 
-        int attemptCount =
-                getCodeStorageService()
-                        .getIncorrectMfaCodeAttemptsCount(permissionContext.emailAddress());
+        int attemptCount = getCodeStorageService().getIncorrectMfaCodeAttemptsCount(emailAddress);
         return Result.success(new Decision.Permitted(attemptCount));
     }
 

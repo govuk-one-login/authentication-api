@@ -234,8 +234,7 @@ class SendNotificationHandlerTest {
         when(permissionDecisionManager.canSendEmailOtpNotification(
                         any(JourneyType.class), any(PermissionContext.class)))
                 .thenReturn(Result.success(new Decision.Permitted(0)));
-        when(permissionDecisionManager.canVerifyEmailOtp(
-                        any(JourneyType.class), any(PermissionContext.class)))
+        when(permissionDecisionManager.canVerifyEmailOtp(any(JourneyType.class), any(String.class)))
                 .thenReturn(Result.success(new Decision.Permitted(0)));
         when(permissionDecisionManager.canSendSmsOtpNotification(
                         any(JourneyType.class), any(PermissionContext.class)))
@@ -1320,8 +1319,7 @@ class SendNotificationHandlerTest {
             @Test
             void shouldReturn400IfUserIsBlockedFromEnteringRegistrationEmailOtpCodes() {
                 usingValidSession();
-                when(permissionDecisionManager.canVerifyEmailOtp(
-                                eq(REGISTRATION), any(PermissionContext.class)))
+                when(permissionDecisionManager.canVerifyEmailOtp(REGISTRATION, EMAIL))
                         .thenReturn(
                                 Result.success(
                                         new Decision.TemporarilyLockedOut(
@@ -1350,7 +1348,7 @@ class SendNotificationHandlerTest {
             void shouldReturn400IfUserIsBlockedFromEnteringAccountRecoveryEmailOtpCodes() {
                 usingValidSession();
                 when(permissionDecisionManager.canVerifyEmailOtp(
-                                eq(JourneyType.ACCOUNT_RECOVERY), any(PermissionContext.class)))
+                                JourneyType.ACCOUNT_RECOVERY, EMAIL))
                         .thenReturn(
                                 Result.success(
                                         new Decision.TemporarilyLockedOut(
