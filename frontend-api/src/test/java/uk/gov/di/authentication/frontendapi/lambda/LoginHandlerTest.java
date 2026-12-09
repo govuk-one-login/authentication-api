@@ -273,7 +273,7 @@ class LoginHandlerTest {
                         false);
 
         verify(userActionsManager)
-                .correctPasswordReceived(any(), argThat(pc -> pc.authSessionItem() != null));
+                .correctPasswordReceived(argThat(pc -> pc.authSessionItem() != null));
 
         verifyInternalCommonSubjectIdentifierSaved();
     }

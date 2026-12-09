@@ -138,8 +138,8 @@ class FinishPasskeyAssertionHandlerTest {
             handler.handleRequest(finishPasskeyAssertionRequest(), context);
 
             // Then
-            verify(userActionsManager, times(1)).correctPasskeyReceived(any(), any());
-            verify(userActionsManager, times(0)).incorrectPasskeyReceived(any(), any());
+            verify(userActionsManager, times(1)).correctPasskeyReceived(any());
+            verify(userActionsManager, times(0)).incorrectPasskeyReceived(any());
         }
 
         @Test
@@ -210,8 +210,8 @@ class FinishPasskeyAssertionHandlerTest {
             handler.handleRequest(finishPasskeyAssertionRequest(), context);
 
             // Then
-            verify(userActionsManager, times(1)).incorrectPasskeyReceived(any(), any());
-            verify(userActionsManager, times(0)).correctPasskeyReceived(any(), any());
+            verify(userActionsManager, times(1)).incorrectPasskeyReceived(any());
+            verify(userActionsManager, times(0)).correctPasskeyReceived(any());
         }
 
         @Test

@@ -363,7 +363,7 @@ public class LoginHandler extends BaseFrontendHandler<LoginRequest>
         }
 
         LOG.info("Setting hasVerifiedWithPassword to true");
-        userActionsManager.correctPasswordReceived(journeyType, permissionContext);
+        userActionsManager.correctPasswordReceived(permissionContext);
 
         authSessionService.updateSession(
                 authSessionItem

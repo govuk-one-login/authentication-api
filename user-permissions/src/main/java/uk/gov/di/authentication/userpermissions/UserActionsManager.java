@@ -26,7 +26,7 @@ import static uk.gov.di.authentication.shared.entity.NotificationType.VERIFY_CHA
 import static uk.gov.di.authentication.shared.entity.NotificationType.VERIFY_EMAIL;
 import static uk.gov.di.authentication.shared.services.CodeStorageService.CODE_REQUEST_BLOCKED_KEY_PREFIX;
 
-public class UserActionsManager implements UserActions {
+public class UserActionsManager {
 
     private static final Logger LOG = LogManager.getLogger(UserActionsManager.class);
 
@@ -59,7 +59,6 @@ public class UserActionsManager implements UserActions {
         this.authenticationAttemptsService = authenticationAttemptsService;
     }
 
-    @Override
     public Result<TrackingError, Void> incorrectEmailAddressReceived(
             JourneyType journeyType, PermissionContext permissionContext) {
         if (journeyType == JourneyType.REAUTHENTICATION) {
@@ -90,7 +89,6 @@ public class UserActionsManager implements UserActions {
         return Result.success(null);
     }
 
-    @Override
     public Result<TrackingError, Void> sentEmailOtpNotification(
             JourneyType journeyType, PermissionContext permissionContext) {
 
@@ -152,19 +150,14 @@ public class UserActionsManager implements UserActions {
         getAuthSessionService().updateSession(resetSession);
     }
 
-    @Override
-    public Result<TrackingError, Void> incorrectEmailOtpReceived(
-            JourneyType journeyType, PermissionContext permissionContext) {
+    public Result<TrackingError, Void> incorrectEmailOtpReceived() {
         return Result.success(null);
     }
 
-    @Override
-    public Result<TrackingError, Void> correctEmailOtpReceived(
-            JourneyType journeyType, PermissionContext permissionContext) {
+    public Result<TrackingError, Void> correctEmailOtpReceived() {
         return Result.success(null);
     }
 
-    @Override
     public Result<TrackingError, Void> incorrectPasswordReceived(
             JourneyType journeyType, PermissionContext permissionContext) {
         if (journeyType.equals(JourneyType.REAUTHENTICATION)) {
@@ -199,23 +192,19 @@ public class UserActionsManager implements UserActions {
         return Result.success(null);
     }
 
-    @Override
-    public Result<TrackingError, Void> createdPassword(
-            JourneyType journeyType, PermissionContext permissionContext) {
+    public Result<TrackingError, Void> createdPassword(PermissionContext permissionContext) {
         var updatedSession = permissionContext.authSessionItem().withHasVerifiedWithPassword(true);
         getAuthSessionService().updateSession(updatedSession);
         return Result.success(null);
     }
 
-    @Override
     public Result<TrackingError, Void> correctPasswordReceived(
-            JourneyType journeyType, PermissionContext permissionContext) {
+            PermissionContext permissionContext) {
         var updatedSession = permissionContext.authSessionItem().withHasVerifiedWithPassword(true);
         getAuthSessionService().updateSession(updatedSession);
         return Result.success(null);
     }
 
-    @Override
     public Result<TrackingError, Void> passwordReset(
             JourneyType journeyType, PermissionContext permissionContext) {
         getCodeStorageService().deleteIncorrectPasswordCount(permissionContext.emailAddress());
@@ -230,7 +219,11 @@ public class UserActionsManager implements UserActions {
         return Result.success(null);
     }
 
-    @Override
+    public Result<TrackingError, Void> sentSmsOtpNotification(
+            JourneyType journeyType, PermissionContext permissionContext) {
+        return sentSmsOtpNotification(journeyType, permissionContext, null);
+    }
+
     public Result<TrackingError, Void> sentSmsOtpNotification(
             JourneyType journeyType,
             PermissionContext permissionContext,
@@ -265,37 +258,28 @@ public class UserActionsManager implements UserActions {
         return Result.success(null);
     }
 
-    @Override
-    public Result<TrackingError, Void> incorrectSmsOtpReceived(
-            JourneyType journeyType, PermissionContext permissionContext) {
+    public Result<TrackingError, Void> incorrectSmsOtpReceived() {
         return Result.success(null);
     }
 
-    @Override
-    public Result<TrackingError, Void> correctSmsOtpReceived(
-            JourneyType journeyType, PermissionContext permissionContext) {
+    public Result<TrackingError, Void> correctSmsOtpReceived(PermissionContext permissionContext) {
         var updatedSession = permissionContext.authSessionItem().withHasVerifiedWithMfa(true);
         getAuthSessionService().updateSession(updatedSession);
         return Result.success(null);
     }
 
-    @Override
-    public Result<TrackingError, Void> incorrectAuthAppOtpReceived(
-            JourneyType journeyType, PermissionContext permissionContext) {
+    public Result<TrackingError, Void> incorrectAuthAppOtpReceived() {
         return Result.success(null);
     }
 
-    @Override
     public Result<TrackingError, Void> correctAuthAppOtpReceived(
-            JourneyType journeyType, PermissionContext permissionContext) {
+            PermissionContext permissionContext) {
         var updatedSession = permissionContext.authSessionItem().withHasVerifiedWithMfa(true);
         getAuthSessionService().updateSession(updatedSession);
         return Result.success(null);
     }
 
-    @Override
-    public Result<TrackingError, Void> correctPasskeyReceived(
-            JourneyType journeyType, PermissionContext permissionContext) {
+    public Result<TrackingError, Void> correctPasskeyReceived(PermissionContext permissionContext) {
         var updatedSession =
                 permissionContext
                         .authSessionItem()
@@ -305,15 +289,13 @@ public class UserActionsManager implements UserActions {
         return Result.success(null);
     }
 
-    @Override
     public Result<TrackingError, Void> incorrectPasskeyReceived(
-            JourneyType journeyType, PermissionContext permissionContext) {
+            PermissionContext permissionContext) {
         var updatedSession = permissionContext.authSessionItem().withHasVerifiedWithPasskey(false);
         getAuthSessionService().updateSession(updatedSession);
         return Result.success(null);
     }
 
-    @Override
     public Result<TrackingError, Void> correctEmailOtpEnteredForPasswordReset(
             PermissionContext permissionContext, String email) {
         var updatedSession =
@@ -322,7 +304,6 @@ public class UserActionsManager implements UserActions {
         return Result.emptySuccess();
     }
 
-    @Override
     public Result<TrackingError, Void> successfulIdentityVerification(
             PermissionContext permissionContext, String email) {
         var updatedSession =
@@ -331,7 +312,6 @@ public class UserActionsManager implements UserActions {
         return Result.emptySuccess();
     }
 
-    @Override
     public Result<TrackingError, Void> unsuccessfulIdentityVerification(
             PermissionContext permissionContext) {
         var updatedSession =
@@ -340,7 +320,6 @@ public class UserActionsManager implements UserActions {
         return Result.emptySuccess();
     }
 
-    @Override
     public Result<TrackingError, Void> incorrectEmailOtpEnteredForPasswordReset(
             PermissionContext permissionContext) {
         var updatedSession =

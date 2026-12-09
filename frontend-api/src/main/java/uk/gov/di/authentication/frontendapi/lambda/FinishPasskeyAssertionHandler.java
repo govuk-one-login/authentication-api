@@ -176,7 +176,7 @@ public class FinishPasskeyAssertionHandler
                 PermissionContext.builder()
                         .withAuthSessionItem(userContext.authSessionItem())
                         .build();
-        userActionsManager.correctPasskeyReceived(null, permissionContext);
+        userActionsManager.correctPasskeyReceived(permissionContext);
 
         var metricsDimensions =
                 Map.of(ENVIRONMENT.getValue(), configurationService.getEnvironment());
@@ -192,7 +192,7 @@ public class FinishPasskeyAssertionHandler
                 PermissionContext.builder()
                         .withAuthSessionItem(userContext.authSessionItem())
                         .build();
-        userActionsManager.incorrectPasskeyReceived(null, permissionContext);
+        userActionsManager.incorrectPasskeyReceived(permissionContext);
 
         switch (failureReason) {
             case ASSERTION_FAILED_ERROR -> {

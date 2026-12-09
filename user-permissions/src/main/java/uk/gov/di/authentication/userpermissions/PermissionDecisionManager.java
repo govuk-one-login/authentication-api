@@ -34,7 +34,7 @@ import static uk.gov.di.authentication.shared.entity.NotificationType.RESET_PASS
 import static uk.gov.di.authentication.shared.services.CodeStorageService.CODE_BLOCKED_KEY_PREFIX;
 import static uk.gov.di.authentication.shared.services.CodeStorageService.CODE_REQUEST_BLOCKED_KEY_PREFIX;
 
-public class PermissionDecisionManager implements PermissionDecisions {
+public class PermissionDecisionManager {
     private static final Logger LOG = LogManager.getLogger(PermissionDecisionManager.class);
 
     private final ConfigurationService configurationService;
@@ -63,7 +63,6 @@ public class PermissionDecisionManager implements PermissionDecisions {
         this.internationalSmsSendLimitService = internationalSmsSendLimitService;
     }
 
-    @Override
     public Result<DecisionError, Decision> canReceiveEmailAddress(
             JourneyType journeyType, PermissionContext permissionContext) {
         if (journeyType == null || permissionContext == null) {
@@ -85,7 +84,6 @@ public class PermissionDecisionManager implements PermissionDecisions {
         return Result.success(new Decision.Permitted(0));
     }
 
-    @Override
     public Result<DecisionError, Decision> canSendEmailOtpNotification(
             JourneyType journeyType, PermissionContext permissionContext) {
         if (permissionContext.emailAddress() == null) {
@@ -146,7 +144,6 @@ public class PermissionDecisionManager implements PermissionDecisions {
         return Result.success(new Decision.Permitted(0));
     }
 
-    @Override
     public Result<DecisionError, Decision> canVerifyEmailOtp(
             JourneyType journeyType, PermissionContext permissionContext) {
         if (permissionContext.emailAddress() == null) {
@@ -179,7 +176,6 @@ public class PermissionDecisionManager implements PermissionDecisions {
         return Result.success(new Decision.Permitted(attemptCount));
     }
 
-    @Override
     public Result<DecisionError, Decision> canReceivePassword(
             JourneyType journeyType, PermissionContext permissionContext) {
 
@@ -206,7 +202,11 @@ public class PermissionDecisionManager implements PermissionDecisions {
         return checkForPasswordResetLockout(permissionContext.emailAddress());
     }
 
-    @Override
+    public Result<DecisionError, Decision> canSendSmsOtpNotification(
+            JourneyType journeyType, PermissionContext permissionContext) {
+        return canSendSmsOtpNotification(journeyType, permissionContext, null);
+    }
+
     @SuppressWarnings("java:S2789")
     public Result<DecisionError, Decision> canSendSmsOtpNotification(
             JourneyType journeyType,
@@ -294,7 +294,6 @@ public class PermissionDecisionManager implements PermissionDecisions {
         }
     }
 
-    @Override
     public Result<DecisionError, Decision> canVerifyMfaOtp(
             JourneyType journeyType, PermissionContext permissionContext) {
         if (permissionContext == null) {
@@ -371,7 +370,6 @@ public class PermissionDecisionManager implements PermissionDecisions {
         }
     }
 
-    @Override
     public Result<DecisionError, Decision> canStartJourney(
             JourneyType journeyType, PermissionContext permissionContext) {
         if (journeyType == JourneyType.REAUTHENTICATION) {
@@ -385,7 +383,6 @@ public class PermissionDecisionManager implements PermissionDecisions {
         return Result.success(new Decision.Permitted(0));
     }
 
-    @Override
     public boolean canIssueAuthCode(AuthSessionItem authSession) {
         var achievedCredentialStrength = authSession.getAchievedCredentialStrength();
         var requestedCredentialStrength = authSession.getRequestedCredentialStrength();
@@ -443,7 +440,6 @@ public class PermissionDecisionManager implements PermissionDecisions {
         return true;
     }
 
-    @Override
     public boolean canSetupPasskey(AuthSessionItem authSession) {
         if (authSession.getHasVerifiedWithMfa() && authSession.getHasVerifiedWithPassword()) {
             return true;
@@ -456,7 +452,6 @@ public class PermissionDecisionManager implements PermissionDecisions {
         }
     }
 
-    @Override
     public boolean canStartSsad(AuthSessionItem authSession) {
         if (authSession.getHasVerifiedWithPassword()) {
             return true;
@@ -466,7 +461,6 @@ public class PermissionDecisionManager implements PermissionDecisions {
         }
     }
 
-    @Override
     public boolean canResetPassword(
             AuthSessionItem authSession,
             PasswordResetType passwordResetType,
@@ -495,7 +489,6 @@ public class PermissionDecisionManager implements PermissionDecisions {
         };
     }
 
-    @Override
     public boolean canResetMfaCode(AuthSessionItem authSession, boolean isForcedMfaReset) {
         if (isForcedMfaReset) {
             LOG.info("Forced MFA reset detected for account recovery journey, allowing MFA reset");
