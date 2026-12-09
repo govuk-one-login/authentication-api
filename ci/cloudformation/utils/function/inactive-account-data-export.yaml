@@ -120,7 +120,10 @@ Resources:
         LogGroup: !Ref InactiveAccountDataExportLogGroup
       VpcConfig:
         SecurityGroupIds:
-          - !Ref LambdaSecurityGroup
+          - !If
+            - SwitchToSpokeVpc
+            - !Ref LambdaSecurityGroupSpokeVpc
+            - !Ref LambdaSecurityGroup
         SubnetIds:
           - Fn::ImportValue: !Sub "${VpcStackName}-PrivateSubnetIdA"
           - Fn::ImportValue: !Sub "${VpcStackName}-PrivateSubnetIdB"
