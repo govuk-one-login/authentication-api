@@ -87,13 +87,9 @@ class PermissionDecisionManagerTest {
         class Validation {
             @Test
             void shouldReturnErrorWhenEmailAddressIsNull() {
-                var userContext =
-                        new PermissionContext(
-                                "subject", "pairwise", null, new AuthSessionItem(), null);
-
                 var result =
                         permissionDecisionManager.canSendEmailOtpNotification(
-                                JourneyType.REGISTRATION, userContext);
+                                JourneyType.REGISTRATION, null, new AuthSessionItem());
 
                 assertTrue(result.isFailure());
                 assertEquals(DecisionError.INVALID_USER_CONTEXT, result.getFailure());
@@ -101,11 +97,9 @@ class PermissionDecisionManagerTest {
 
             @Test
             void shouldReturnErrorForPasswordResetWhenAuthSessionItemIsNull() {
-                var userContext = new PermissionContext("subject", "pairwise", EMAIL, null, null);
-
                 var result =
                         permissionDecisionManager.canSendEmailOtpNotification(
-                                JourneyType.PASSWORD_RESET, userContext);
+                                JourneyType.PASSWORD_RESET, EMAIL, null);
 
                 assertTrue(result.isFailure());
                 assertEquals(DecisionError.INVALID_USER_CONTEXT, result.getFailure());
@@ -122,11 +116,11 @@ class PermissionDecisionManagerTest {
             @ParameterizedTest
             @MethodSource("unsupportedJourneyTypes")
             void shouldReturnPermitted(JourneyType journeyType) {
-                var userContext = createUserContext(0);
+                var authSessionItem = createAuthSessionWithPasswordResetCount(EMAIL, 0);
 
                 var result =
                         permissionDecisionManager.canSendEmailOtpNotification(
-                                journeyType, userContext);
+                                journeyType, EMAIL, authSessionItem);
 
                 assertTrue(result.isSuccess());
                 assertInstanceOf(Decision.Permitted.class, result.getSuccess());
@@ -142,11 +136,11 @@ class PermissionDecisionManagerTest {
             @ParameterizedTest
             @MethodSource("handledJourneyTypes")
             void shouldReturnPermittedWhenNotBlocked(JourneyType journeyType) {
-                var userContext = createUserContext(0);
+                var authSessionItem = createAuthSessionWithPasswordResetCount(EMAIL, 0);
 
                 var result =
                         permissionDecisionManager.canSendEmailOtpNotification(
-                                journeyType, userContext);
+                                journeyType, EMAIL, authSessionItem);
 
                 assertTrue(result.isSuccess());
                 assertInstanceOf(Decision.Permitted.class, result.getSuccess());
@@ -155,7 +149,7 @@ class PermissionDecisionManagerTest {
             @ParameterizedTest
             @MethodSource("handledJourneyTypes")
             void shouldReturnLockedOutWhenCodeRequestBlockExists(JourneyType journeyType) {
-                var userContext = createUserContext(0);
+                var authSessionItem = createAuthSessionWithPasswordResetCount(EMAIL, 0);
                 var codeRequestType =
                         CodeRequestType.getCodeRequestType(
                                 CodeRequestType.SupportedCodeType.EMAIL, journeyType);
@@ -165,7 +159,7 @@ class PermissionDecisionManagerTest {
 
                 var result =
                         permissionDecisionManager.canSendEmailOtpNotification(
-                                journeyType, userContext);
+                                journeyType, EMAIL, authSessionItem);
 
                 assertTrue(result.isSuccess());
                 var lockedOut =
@@ -182,11 +176,11 @@ class PermissionDecisionManagerTest {
         class PasswordResetCountChecks {
             @Test
             void shouldReturnPermittedWhenWithinLimits() {
-                var userContext = createUserContext(3);
+                var authSessionItem = createAuthSessionWithPasswordResetCount(EMAIL, 3);
 
                 var result =
                         permissionDecisionManager.canSendEmailOtpNotification(
-                                JourneyType.PASSWORD_RESET, userContext);
+                                JourneyType.PASSWORD_RESET, EMAIL, authSessionItem);
 
                 assertTrue(result.isSuccess());
                 var decision = assertInstanceOf(Decision.Permitted.class, result.getSuccess());
@@ -195,11 +189,11 @@ class PermissionDecisionManagerTest {
 
             @Test
             void shouldReturnLockedOutWhenCountExceedsLimit() {
-                var userContext = createUserContext(6);
+                var authSessionItem = createAuthSessionWithPasswordResetCount(EMAIL, 6);
 
                 var result =
                         permissionDecisionManager.canSendEmailOtpNotification(
-                                JourneyType.PASSWORD_RESET, userContext);
+                                JourneyType.PASSWORD_RESET, EMAIL, authSessionItem);
 
                 assertTrue(result.isSuccess());
                 var lockedOut =
@@ -213,11 +207,12 @@ class PermissionDecisionManagerTest {
 
             @Test
             void shouldReturnLockedOutWithFirstTimeFlagWhenReachingLimit() {
-                var userContext = createUserContext(5); // maxRetries - 1
+                var authSessionItem =
+                        createAuthSessionWithPasswordResetCount(EMAIL, 5); // maxRetries - 1
 
                 var result =
                         permissionDecisionManager.canSendEmailOtpNotification(
-                                JourneyType.PASSWORD_RESET, userContext);
+                                JourneyType.PASSWORD_RESET, EMAIL, authSessionItem);
 
                 assertTrue(result.isSuccess());
                 var lockedOut =
@@ -238,11 +233,11 @@ class PermissionDecisionManagerTest {
             @MethodSource("nonPasswordResetJourneyTypes")
             void shouldReturnPermittedForOtherJourneyTypesEvenWithHighCount(
                     JourneyType journeyType) {
-                var userContext = createUserContext(10);
+                var authSessionItem = createAuthSessionWithPasswordResetCount(EMAIL, 10);
 
                 var result =
                         permissionDecisionManager.canSendEmailOtpNotification(
-                                journeyType, userContext);
+                                journeyType, EMAIL, authSessionItem);
 
                 assertTrue(result.isSuccess());
                 assertInstanceOf(Decision.Permitted.class, result.getSuccess());
@@ -1717,12 +1712,18 @@ class PermissionDecisionManagerTest {
 
     private PermissionContext createUserContext(
             int passwordResetCount, String email, Optional<String> phoneNumber) {
+        var authSession = createAuthSessionWithPasswordResetCount(email, passwordResetCount);
+
+        return new PermissionContext(
+                "internal-subject-id", "rp-pairwise-id", email, authSession, phoneNumber);
+    }
+
+    private AuthSessionItem createAuthSessionWithPasswordResetCount(
+            String email, int passwordResetCount) {
         var authSession = new AuthSessionItem().withEmailAddress(email);
         for (int i = 0; i < passwordResetCount; i++) {
             authSession = authSession.incrementPasswordResetCount();
         }
-
-        return new PermissionContext(
-                "internal-subject-id", "rp-pairwise-id", email, authSession, phoneNumber);
+        return authSession;
     }
 }

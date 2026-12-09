@@ -85,8 +85,8 @@ public class PermissionDecisionManager {
     }
 
     public Result<DecisionError, Decision> canSendEmailOtpNotification(
-            JourneyType journeyType, PermissionContext permissionContext) {
-        if (permissionContext.emailAddress() == null) {
+            JourneyType journeyType, String emailAddress, AuthSessionItem authSessionItem) {
+        if (emailAddress == null) {
             return Result.failure(DecisionError.INVALID_USER_CONTEXT);
         }
 
@@ -97,8 +97,7 @@ public class PermissionDecisionManager {
 
         var codeRequestBlockedKeyPrefix = CODE_REQUEST_BLOCKED_KEY_PREFIX + codeRequestType;
 
-        if (getCodeStorageService()
-                .isBlockedForEmail(permissionContext.emailAddress(), codeRequestBlockedKeyPrefix)) {
+        if (getCodeStorageService().isBlockedForEmail(emailAddress, codeRequestBlockedKeyPrefix)) {
             var reason =
                     journeyType == JourneyType.PASSWORD_RESET
                             ? ForbiddenReason.BLOCKED_FOR_PW_RESET_REQUEST
@@ -125,10 +124,10 @@ public class PermissionDecisionManager {
         // refactoring, the ternary above deciding the error response may also be removed or
         // moved to the handler, though more thought would be required to check this assumption.
         if (journeyType == JourneyType.PASSWORD_RESET) {
-            if (permissionContext.authSessionItem() == null) {
+            if (authSessionItem == null) {
                 return Result.failure(DecisionError.INVALID_USER_CONTEXT);
             }
-            var codeRequestCount = permissionContext.authSessionItem().getPasswordResetCount();
+            var codeRequestCount = authSessionItem.getPasswordResetCount();
             if (codeRequestCount >= configurationService.getCodeMaxRetries() - 1) {
                 boolean isFirstTime =
                         (codeRequestCount == configurationService.getCodeMaxRetries() - 1);

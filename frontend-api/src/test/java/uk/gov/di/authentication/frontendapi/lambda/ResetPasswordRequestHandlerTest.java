@@ -160,7 +160,7 @@ class ResetPasswordRequestHandlerTest {
         when(codeGeneratorService.twentyByteEncodedRandomCode()).thenReturn(TEST_SIX_DIGIT_CODE);
         when(codeGeneratorService.sixDigitCode()).thenReturn(TEST_SIX_DIGIT_CODE);
         when(configurationService.getCodeMaxRetries()).thenReturn(6);
-        when(permissionDecisionManager.canSendEmailOtpNotification(any(), any()))
+        when(permissionDecisionManager.canSendEmailOtpNotification(any(), anyString(), any()))
                 .thenReturn(Result.success(new Decision.Permitted(0)));
         when(permissionDecisionManager.canVerifyEmailOtp(any(), any()))
                 .thenReturn(Result.success(new Decision.Permitted(0)));
@@ -446,7 +446,7 @@ class ResetPasswordRequestHandlerTest {
         @Test
         void shouldReturn400IfUserIsBlockedFromRequestingAnyMorePasswordResets() {
             usingSessionWithPasswordResetCount(0);
-            when(permissionDecisionManager.canSendEmailOtpNotification(any(), any()))
+            when(permissionDecisionManager.canSendEmailOtpNotification(any(), anyString(), any()))
                     .thenReturn(
                             Result.success(
                                     new Decision.TemporarilyLockedOut(
@@ -487,7 +487,7 @@ class ResetPasswordRequestHandlerTest {
             when(configurationService.getCodeMaxRetries()).thenReturn(6);
             usingSessionWithPasswordResetCount(5);
             // First call returns permitted, second call (after increment) returns locked out
-            when(permissionDecisionManager.canSendEmailOtpNotification(any(), any()))
+            when(permissionDecisionManager.canSendEmailOtpNotification(any(), anyString(), any()))
                     .thenReturn(Result.success(new Decision.Permitted(5)))
                     .thenReturn(
                             Result.success(
@@ -528,7 +528,7 @@ class ResetPasswordRequestHandlerTest {
         void shouldReturn400IfUserHasExceededPasswordResetRequestCount() {
             when(configurationService.getLockoutDuration()).thenReturn(LOCKOUT_DURATION);
             usingSessionWithPasswordResetCount(6);
-            when(permissionDecisionManager.canSendEmailOtpNotification(any(), any()))
+            when(permissionDecisionManager.canSendEmailOtpNotification(any(), anyString(), any()))
                     .thenReturn(
                             Result.success(
                                     new Decision.TemporarilyLockedOut(
@@ -549,7 +549,7 @@ class ResetPasswordRequestHandlerTest {
         void shouldReturn400WithTooManyRequestsWhenFirstTimeLimit() {
             when(configurationService.getLockoutDuration()).thenReturn(LOCKOUT_DURATION);
             usingSessionWithPasswordResetCount(5);
-            when(permissionDecisionManager.canSendEmailOtpNotification(any(), any()))
+            when(permissionDecisionManager.canSendEmailOtpNotification(any(), anyString(), any()))
                     .thenReturn(
                             Result.success(
                                     new Decision.TemporarilyLockedOut(
@@ -570,7 +570,7 @@ class ResetPasswordRequestHandlerTest {
         void shouldReturn400WithBlockedWhenSubsequentRequest() {
             when(configurationService.getLockoutDuration()).thenReturn(LOCKOUT_DURATION);
             usingSessionWithPasswordResetCount(6);
-            when(permissionDecisionManager.canSendEmailOtpNotification(any(), any()))
+            when(permissionDecisionManager.canSendEmailOtpNotification(any(), anyString(), any()))
                     .thenReturn(
                             Result.success(
                                     new Decision.TemporarilyLockedOut(

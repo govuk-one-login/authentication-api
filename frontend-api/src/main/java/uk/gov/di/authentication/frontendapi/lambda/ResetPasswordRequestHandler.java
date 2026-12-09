@@ -324,7 +324,7 @@ public class ResetPasswordRequestHandler extends BaseFrontendHandler<ResetPasswo
 
         var canSendResult =
                 permissionDecisionManager.canSendEmailOtpNotification(
-                        JourneyType.PASSWORD_RESET, permissionContext);
+                        JourneyType.PASSWORD_RESET, email, userContext.authSessionItem());
 
         if (canSendResult.isSuccess()) {
             var decision = canSendResult.getSuccess();
@@ -365,17 +365,9 @@ public class ResetPasswordRequestHandler extends BaseFrontendHandler<ResetPasswo
     private Optional<ErrorResponse> hasUserExceededMaxAllowedRequests(
             String email, UserContext userContext) {
         LOG.info("Validating Password Reset Count");
-        var permissionContext =
-                PermissionContext.builder()
-                        .withInternalSubjectId(
-                                userContext.authSessionItem().getInternalCommonSubjectId())
-                        .withEmailAddress(email)
-                        .withAuthSessionItem(userContext.authSessionItem())
-                        .build();
-
         var canSendResult =
                 permissionDecisionManager.canSendEmailOtpNotification(
-                        JourneyType.PASSWORD_RESET, permissionContext);
+                        JourneyType.PASSWORD_RESET, email, userContext.authSessionItem());
 
         if (canSendResult.isSuccess()
                 && canSendResult.getSuccess() instanceof Decision.TemporarilyLockedOut lockedOut) {

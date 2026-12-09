@@ -232,7 +232,7 @@ class SendNotificationHandlerTest {
                 .thenReturn(Optional.of(userProfile));
 
         when(permissionDecisionManager.canSendEmailOtpNotification(
-                        any(JourneyType.class), any(PermissionContext.class)))
+                        any(JourneyType.class), any(String.class), any(AuthSessionItem.class)))
                 .thenReturn(Result.success(new Decision.Permitted(0)));
         when(permissionDecisionManager.canVerifyEmailOtp(any(JourneyType.class), any(String.class)))
                 .thenReturn(Result.success(new Decision.Permitted(0)));
@@ -901,7 +901,7 @@ class SendNotificationHandlerTest {
         void checkEmailInvalidCodeRequestAuditEventStillEmittedWhenTICFHeaderNotProvided() {
             usingValidSession();
             when(permissionDecisionManager.canSendEmailOtpNotification(
-                            eq(REGISTRATION), any(PermissionContext.class)))
+                            eq(REGISTRATION), any(String.class), any(AuthSessionItem.class)))
                     .thenReturn(Result.success(new Decision.Permitted(0)))
                     .thenReturn(
                             Result.success(
@@ -1070,7 +1070,9 @@ class SendNotificationHandlerTest {
             @Test
             void shouldReturn500WhenCanSendEmailOtpNotificationReturnsError() {
                 when(permissionDecisionManager.canSendEmailOtpNotification(
-                                any(JourneyType.class), any(PermissionContext.class)))
+                                any(JourneyType.class),
+                                any(String.class),
+                                any(AuthSessionItem.class)))
                         .thenReturn(Result.failure(DecisionError.STORAGE_SERVICE_ERROR));
                 usingValidSession();
 
@@ -1112,7 +1114,7 @@ class SendNotificationHandlerTest {
             void shouldReturn400IfUserHasReachedTheRegistrationEmailOtpRequestLimit() {
                 usingValidSession();
                 when(permissionDecisionManager.canSendEmailOtpNotification(
-                                eq(REGISTRATION), any(PermissionContext.class)))
+                                eq(REGISTRATION), any(String.class), any(AuthSessionItem.class)))
                         .thenReturn(Result.success(new Decision.Permitted(0)))
                         .thenReturn(
                                 Result.success(
@@ -1144,7 +1146,9 @@ class SendNotificationHandlerTest {
             void shouldReturn400IfUserHasReachedTheAccountRecoveryEmailOtpRequestLimit() {
                 usingValidSession();
                 when(permissionDecisionManager.canSendEmailOtpNotification(
-                                eq(JourneyType.ACCOUNT_RECOVERY), any(PermissionContext.class)))
+                                eq(JourneyType.ACCOUNT_RECOVERY),
+                                any(String.class),
+                                any(AuthSessionItem.class)))
                         .thenReturn(Result.success(new Decision.Permitted(0)))
                         .thenReturn(
                                 Result.success(
@@ -1222,7 +1226,7 @@ class SendNotificationHandlerTest {
             @Test
             void shouldReturn400IfUserIsBlockedFromRequestingAnyMoreRegistrationEmailOtps() {
                 when(permissionDecisionManager.canSendEmailOtpNotification(
-                                eq(REGISTRATION), any(PermissionContext.class)))
+                                eq(REGISTRATION), any(String.class), any(AuthSessionItem.class)))
                         .thenReturn(
                                 Result.success(
                                         new Decision.TemporarilyLockedOut(
@@ -1251,7 +1255,9 @@ class SendNotificationHandlerTest {
             @Test
             void shouldReturn400IfUserIsBlockedFromRequestingAnyMoreAccountRecoveryEmailOtps() {
                 when(permissionDecisionManager.canSendEmailOtpNotification(
-                                eq(JourneyType.ACCOUNT_RECOVERY), any(PermissionContext.class)))
+                                eq(JourneyType.ACCOUNT_RECOVERY),
+                                any(String.class),
+                                any(AuthSessionItem.class)))
                         .thenReturn(
                                 Result.success(
                                         new Decision.TemporarilyLockedOut(

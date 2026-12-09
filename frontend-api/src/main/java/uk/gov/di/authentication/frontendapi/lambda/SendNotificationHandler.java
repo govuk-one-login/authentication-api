@@ -462,7 +462,9 @@ public class SendNotificationHandler extends BaseFrontendHandler<SendNotificatio
                         ? permissionDecisionManager.canSendSmsOtpNotification(
                                 journeyType, permissionContext)
                         : permissionDecisionManager.canSendEmailOtpNotification(
-                                journeyType, permissionContext);
+                                journeyType,
+                                permissionContext.emailAddress(),
+                                permissionContext.authSessionItem());
 
         if (canSendResult.isFailure()) {
             return Optional.of(
