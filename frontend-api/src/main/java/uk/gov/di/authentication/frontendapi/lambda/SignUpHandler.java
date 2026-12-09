@@ -11,7 +11,6 @@ import uk.gov.di.authentication.frontendapi.domain.FrontendAuditableEvent;
 import uk.gov.di.authentication.frontendapi.entity.SignupRequest;
 import uk.gov.di.authentication.shared.entity.AuthSessionItem;
 import uk.gov.di.authentication.shared.entity.ErrorResponse;
-import uk.gov.di.authentication.shared.entity.JourneyType;
 import uk.gov.di.authentication.shared.entity.TermsAndConditions;
 import uk.gov.di.authentication.shared.helpers.ClientSubjectHelper;
 import uk.gov.di.authentication.shared.helpers.IpAddressHelper;
@@ -156,7 +155,7 @@ public class SignUpHandler extends BaseFrontendHandler<SignupRequest>
             LOG.info("Setting hasVerifiedWithPassword to true");
             var permissionContext =
                     PermissionContext.builder().withAuthSessionItem(authSessionItem).build();
-            userActionsManager.createdPassword(JourneyType.REGISTRATION, permissionContext);
+            userActionsManager.createdPassword(permissionContext);
 
             LOG.info("Successfully processed request");
             return generateApiGatewayProxyResponse(200, "");

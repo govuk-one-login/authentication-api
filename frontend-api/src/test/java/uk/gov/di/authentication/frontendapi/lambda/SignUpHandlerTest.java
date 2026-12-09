@@ -339,8 +339,7 @@ class SignUpHandlerTest {
 
         // Assert
         assertThat(result, hasStatus(200));
-        verify(userActionsManager)
-                .createdPassword(any(), argThat(pc -> pc.authSessionItem() != null));
+        verify(userActionsManager).createdPassword(argThat(pc -> pc.authSessionItem() != null));
     }
 
     private void withValidAuthSession() {

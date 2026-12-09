@@ -82,7 +82,7 @@ class UserActionsManagerTest {
             ArgumentCaptor<AuthSessionItem> captor = ArgumentCaptor.forClass(AuthSessionItem.class);
 
             // Act
-            var result = userActionsManager.createdPassword(null, permissionContext);
+            var result = userActionsManager.createdPassword(permissionContext);
 
             // Assert
             verify(authSessionService).updateSession(captor.capture());
@@ -100,7 +100,7 @@ class UserActionsManagerTest {
             ArgumentCaptor<AuthSessionItem> captor = ArgumentCaptor.forClass(AuthSessionItem.class);
 
             // Act
-            var result = userActionsManager.correctPasswordReceived(null, permissionContext);
+            var result = userActionsManager.correctPasswordReceived(permissionContext);
 
             // Assert
             verify(authSessionService).updateSession(captor.capture());
@@ -420,7 +420,7 @@ class UserActionsManagerTest {
             ArgumentCaptor<AuthSessionItem> captor = ArgumentCaptor.forClass(AuthSessionItem.class);
 
             // Act
-            var result = userActionsManager.correctSmsOtpReceived(null, permissionContext);
+            var result = userActionsManager.correctSmsOtpReceived(permissionContext);
 
             // Assert
             verify(authSessionService).updateSession(captor.capture());
@@ -549,7 +549,7 @@ class UserActionsManagerTest {
             ArgumentCaptor<AuthSessionItem> captor = ArgumentCaptor.forClass(AuthSessionItem.class);
 
             // Act
-            var result = userActionsManager.correctAuthAppOtpReceived(null, permissionContext);
+            var result = userActionsManager.correctAuthAppOtpReceived(permissionContext);
 
             // Assert
             verify(authSessionService).updateSession(captor.capture());
@@ -568,7 +568,7 @@ class UserActionsManagerTest {
             ArgumentCaptor<AuthSessionItem> captor = ArgumentCaptor.forClass(AuthSessionItem.class);
 
             // Act
-            var result = userActionsManager.correctPasskeyReceived(null, permissionContext);
+            var result = userActionsManager.correctPasskeyReceived(permissionContext);
 
             // Assert
             verify(authSessionService).updateSession(captor.capture());
@@ -589,7 +589,7 @@ class UserActionsManagerTest {
             ArgumentCaptor<AuthSessionItem> captor = ArgumentCaptor.forClass(AuthSessionItem.class);
 
             // Act
-            var result = userActionsManager.incorrectPasskeyReceived(null, permissionContext);
+            var result = userActionsManager.incorrectPasskeyReceived(permissionContext);
 
             // Assert
             verify(authSessionService).updateSession(captor.capture());
@@ -712,16 +712,14 @@ class UserActionsManagerTest {
             assertTrue(userActionsManager.correctEmailOtpReceived().isSuccess());
             assertTrue(
                     userActionsManager.incorrectPasswordReceived(journeyType, context).isSuccess());
-            assertTrue(userActionsManager.createdPassword(journeyType, context).isSuccess());
-            assertTrue(
-                    userActionsManager.correctPasswordReceived(journeyType, context).isSuccess());
+            assertTrue(userActionsManager.createdPassword(context).isSuccess());
+            assertTrue(userActionsManager.correctPasswordReceived(context).isSuccess());
             assertTrue(userActionsManager.passwordReset(journeyType, context).isSuccess());
             assertTrue(userActionsManager.sentSmsOtpNotification(journeyType, context).isSuccess());
             assertTrue(userActionsManager.incorrectSmsOtpReceived().isSuccess());
-            assertTrue(userActionsManager.correctSmsOtpReceived(journeyType, context).isSuccess());
+            assertTrue(userActionsManager.correctSmsOtpReceived(context).isSuccess());
             assertTrue(userActionsManager.incorrectAuthAppOtpReceived().isSuccess());
-            assertTrue(
-                    userActionsManager.correctAuthAppOtpReceived(journeyType, context).isSuccess());
+            assertTrue(userActionsManager.correctAuthAppOtpReceived(context).isSuccess());
         }
     }
 }

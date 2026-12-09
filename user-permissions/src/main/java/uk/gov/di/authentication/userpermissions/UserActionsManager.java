@@ -192,15 +192,14 @@ public class UserActionsManager {
         return Result.success(null);
     }
 
-    public Result<TrackingError, Void> createdPassword(
-            JourneyType journeyType, PermissionContext permissionContext) {
+    public Result<TrackingError, Void> createdPassword(PermissionContext permissionContext) {
         var updatedSession = permissionContext.authSessionItem().withHasVerifiedWithPassword(true);
         getAuthSessionService().updateSession(updatedSession);
         return Result.success(null);
     }
 
     public Result<TrackingError, Void> correctPasswordReceived(
-            JourneyType journeyType, PermissionContext permissionContext) {
+            PermissionContext permissionContext) {
         var updatedSession = permissionContext.authSessionItem().withHasVerifiedWithPassword(true);
         getAuthSessionService().updateSession(updatedSession);
         return Result.success(null);
@@ -263,8 +262,7 @@ public class UserActionsManager {
         return Result.success(null);
     }
 
-    public Result<TrackingError, Void> correctSmsOtpReceived(
-            JourneyType journeyType, PermissionContext permissionContext) {
+    public Result<TrackingError, Void> correctSmsOtpReceived(PermissionContext permissionContext) {
         var updatedSession = permissionContext.authSessionItem().withHasVerifiedWithMfa(true);
         getAuthSessionService().updateSession(updatedSession);
         return Result.success(null);
@@ -275,14 +273,13 @@ public class UserActionsManager {
     }
 
     public Result<TrackingError, Void> correctAuthAppOtpReceived(
-            JourneyType journeyType, PermissionContext permissionContext) {
+            PermissionContext permissionContext) {
         var updatedSession = permissionContext.authSessionItem().withHasVerifiedWithMfa(true);
         getAuthSessionService().updateSession(updatedSession);
         return Result.success(null);
     }
 
-    public Result<TrackingError, Void> correctPasskeyReceived(
-            JourneyType journeyType, PermissionContext permissionContext) {
+    public Result<TrackingError, Void> correctPasskeyReceived(PermissionContext permissionContext) {
         var updatedSession =
                 permissionContext
                         .authSessionItem()
@@ -293,7 +290,7 @@ public class UserActionsManager {
     }
 
     public Result<TrackingError, Void> incorrectPasskeyReceived(
-            JourneyType journeyType, PermissionContext permissionContext) {
+            PermissionContext permissionContext) {
         var updatedSession = permissionContext.authSessionItem().withHasVerifiedWithPasskey(false);
         getAuthSessionService().updateSession(updatedSession);
         return Result.success(null);
