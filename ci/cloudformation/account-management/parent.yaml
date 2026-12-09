@@ -691,7 +691,7 @@ Mappings:
       argon2MemoryInKibibytes: "32768"
       argon2Iterations: "2"
       argon2Parallelism: "1"
-      notifyApiKey: "{{resolve:secretsmanager:/deploy/production/notify_api_key}}"
+      notifyApiKey: "{{resolve:secretsmanager:/deploy/production/notify_api_key::::4c5fc46b-8d77-4cf6-a226-7221c64d35ed}}"
   LambdaConfiguration:
     account-recovery:
       RunbookLink: "https://govukverify.atlassian.net/l/cp/LfLKwP4s"
