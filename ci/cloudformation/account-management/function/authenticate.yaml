@@ -45,6 +45,8 @@ Resources:
                           !Ref SubEnvironment,
                           !Ref Environment,
                         ]
+                - "-"
+                - !ImportValue "vpc-ExecuteApiGatewayEndpointId"
                 - ".execute-api."
                 - !Ref "AWS::Region"
                 - ".amazonaws.com/"
@@ -52,11 +54,10 @@ Resources:
                   - UseSubEnvironment
                   - !Ref SubEnvironment
                   - !Ref Environment
-            - !FindInMap [
-                EnvironmentConfiguration,
-                !If [UseSubEnvironment, !Ref SubEnvironment, !Ref Environment],
-                accountInterventionServiceUri,
-              ]
+            - !Sub
+              - "{{resolve:secretsmanager:/deploy/${env}/account_intervention_service_uri}}"
+              - env:
+                  !If [UseSubEnvironment, !Ref SubEnvironment, !Ref Environment]
           ACCOUNT_INTERVENTION_SERVICE_CALL_IN_AUTHENTICATE_ENABLED: !Sub
             - "{{resolve:ssm:/deploy/${env}/account_intervention_service_call_enabled}}"
             - env:
