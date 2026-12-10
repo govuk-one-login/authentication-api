@@ -613,7 +613,7 @@ Mappings:
       argon2Parallelism: "1"
       passwordRehashOnLoginEnabled: "true"
       relyingPartyId: staging.account.gov.uk
-      notifyApiKey: "{{resolve:secretsmanager:/deploy/staging/notify_api_key}}"
+      notifyApiKey: "{{resolve:secretsmanager:/deploy/staging/notify_api_key::::78d24d60-6c78-4c85-9bbd-3e3c0fea3288}}"
       passkeyPromptSuppressionInMinutes: 5
     integration:
       accessTokenStoreTableEncryptionKey: arn:aws:kms:eu-west-2:761723964695:key/11fdf47e-ce54-4d47-a9cf-7544489a112a
