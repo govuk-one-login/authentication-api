@@ -20,6 +20,7 @@ import uk.gov.di.authentication.userpermissions.entity.PermissionContext;
 import uk.gov.di.authentication.userpermissions.entity.TrackingError;
 
 import java.time.temporal.ChronoUnit;
+import java.util.Optional;
 
 import static uk.gov.di.authentication.shared.entity.NotificationType.RESET_PASSWORD_WITH_CODE;
 import static uk.gov.di.authentication.shared.entity.NotificationType.VERIFY_CHANGE_HOW_GET_SECURITY_CODES;
@@ -234,8 +235,24 @@ public class UserActionsManager {
                 permissionContext.authSessionItem().incrementCodeRequestCount(codeRequestType);
         getAuthSessionService().updateSession(updatedSession);
 
-        var codeRequestCount = updatedSession.getCodeRequestCount(codeRequestType);
-        if (codeRequestCount >= configurationService.getCodeMaxRetries()) {
+        var authSessionCodeRequestCount = updatedSession.getCodeRequestCount(codeRequestType);
+
+        incrementCodeRequestCountInAuthenticationAttempts(
+                permissionContext, journeyType, CountType.REQUEST_SMS_CODE);
+        var authenticationAttemptsCodeRequestCount =
+                getCodeRequestCountFromAuthenticationAttempts(
+                        permissionContext, journeyType, CountType.REQUEST_SMS_CODE);
+
+        if (authenticationAttemptsCodeRequestCount.isPresent()) {
+            LOG.info(
+                    "Code request count consistency: journey type: {}, auth session count: {}, authentication attempts count: {}, match: {}",
+                    journeyType,
+                    authSessionCodeRequestCount,
+                    authenticationAttemptsCodeRequestCount.get(),
+                    authSessionCodeRequestCount == authenticationAttemptsCodeRequestCount.get());
+        }
+
+        if (authSessionCodeRequestCount >= configurationService.getCodeMaxRetries()) {
             var blockPrefix = CODE_REQUEST_BLOCKED_KEY_PREFIX + codeRequestType;
 
             boolean shouldRecordBlock = journeyType != JourneyType.REAUTHENTICATION;
@@ -258,7 +275,48 @@ public class UserActionsManager {
         return Result.success(null);
     }
 
-    public Result<TrackingError, Void> incorrectSmsOtpReceived() {
+    private void incrementCodeRequestCountInAuthenticationAttempts(
+            PermissionContext permissionContext, JourneyType journeyType, CountType countType) {
+        try {
+            var authenticationAttemptsService = getAuthenticationAttemptsService();
+            authenticationAttemptsService.createOrIncrementCount(
+                    permissionContext.emailAddress(),
+                    NowHelper.nowPlus(
+                                    configurationService.getCodeRequestCountTTL(),
+                                    ChronoUnit.SECONDS)
+                            .toInstant()
+                            .getEpochSecond(),
+                    journeyType,
+                    countType);
+        } catch (RuntimeException e) {
+            LOG.error(
+                    "Failed to store incremented request count in AuthenticationAttemptsService",
+                    e);
+        }
+    }
+
+    private Optional<Integer> getCodeRequestCountFromAuthenticationAttempts(
+            PermissionContext permissionContext, JourneyType journeyType, CountType countType) {
+        try {
+            var authenticationAttemptsService = getAuthenticationAttemptsService();
+            var count =
+                    authenticationAttemptsService.getCount(
+                            permissionContext.emailAddress(), journeyType, countType);
+            LOG.info(
+                    "Retrieved code request count from AuthenticationAttemptsService: {} journey type: {} count type: {}",
+                    count,
+                    journeyType,
+                    countType.getValue());
+            return Optional.of(count);
+        } catch (RuntimeException e) {
+            LOG.error(
+                    "Failed to retrieve code request count from AuthenticationAttemptsService", e);
+        }
+        return Optional.empty();
+    }
+
+    public Result<TrackingError, Void> incorrectSmsOtpReceived(
+            JourneyType journeyType, PermissionContext permissionContext) {
         return Result.success(null);
     }
 

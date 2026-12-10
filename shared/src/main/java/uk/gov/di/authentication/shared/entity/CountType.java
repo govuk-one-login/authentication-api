@@ -8,7 +8,8 @@ public enum CountType {
     ENTER_AUTH_APP_CODE("ENTER_AUTH_APP_CODE"),
     // TODO END remove temporary ZDD measure to keep deprecated count types
     ENTER_EMAIL_CODE("ENTER_EMAIL_CODE"),
-    ENTER_EMAIL("ENTER_EMAIL");
+    ENTER_EMAIL("ENTER_EMAIL"),
+    REQUEST_SMS_CODE("REQUEST_SMS_CODE");
 
     private String value;
 

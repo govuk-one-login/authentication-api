@@ -22,6 +22,7 @@ import uk.gov.di.authentication.userpermissions.entity.InMemoryLockoutStateHolde
 import uk.gov.di.authentication.userpermissions.entity.PermissionContext;
 import uk.gov.di.authentication.userpermissions.entity.TrackingError;
 
+import java.time.Instant;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -459,6 +460,84 @@ class UserActionsManagerTest {
 
             @ParameterizedTest
             @MethodSource("journeyTypes")
+            void shouldWriteRequestSmsCodeCountToAuthenticationAttempts(JourneyType journeyType) {
+                var ttlSeconds = 3600L;
+                when(configurationService.getCodeRequestCountTTL()).thenReturn(ttlSeconds);
+
+                var before = Instant.now().getEpochSecond();
+                var result =
+                        userActionsManager.sentSmsOtpNotification(journeyType, permissionContext);
+                var after = Instant.now().getEpochSecond();
+
+                ArgumentCaptor<Long> ttlCaptor = ArgumentCaptor.forClass(Long.class);
+                verify(authenticationAttemptsService, times(1))
+                        .createOrIncrementCount(
+                                eq(EMAIL),
+                                ttlCaptor.capture(),
+                                eq(journeyType),
+                                eq(CountType.REQUEST_SMS_CODE));
+                assertTrue(ttlCaptor.getValue() >= before + ttlSeconds);
+                assertTrue(ttlCaptor.getValue() <= after + ttlSeconds);
+
+                var codeRequestType =
+                        CodeRequestType.getCodeRequestType(SupportedCodeType.MFA, journeyType);
+                ArgumentCaptor<AuthSessionItem> sessionCaptor =
+                        ArgumentCaptor.forClass(AuthSessionItem.class);
+                verify(authSessionService).updateSession(sessionCaptor.capture());
+                assertEquals(1, sessionCaptor.getValue().getCodeRequestCount(codeRequestType));
+                assertTrue(result.isSuccess());
+            }
+
+            @ParameterizedTest
+            @MethodSource("journeyTypes")
+            void shouldNotFailOrChangeBlockingWhenAuthenticationAttemptsWriteThrows(
+                    JourneyType journeyType) {
+                doThrow(new RuntimeException("DynamoDB unavailable"))
+                        .when(authenticationAttemptsService)
+                        .createOrIncrementCount(anyString(), anyLong(), any(), any());
+
+                var result =
+                        userActionsManager.sentSmsOtpNotification(journeyType, permissionContext);
+
+                var codeRequestType =
+                        CodeRequestType.getCodeRequestType(SupportedCodeType.MFA, journeyType);
+                ArgumentCaptor<AuthSessionItem> captor =
+                        ArgumentCaptor.forClass(AuthSessionItem.class);
+                verify(authSessionService).updateSession(captor.capture());
+                assertEquals(1, captor.getValue().getCodeRequestCount(codeRequestType));
+                verify(codeStorageService, never())
+                        .saveBlockedForEmail(anyString(), anyString(), anyLong());
+                assertTrue(result.isSuccess());
+            }
+
+            @ParameterizedTest
+            @MethodSource("journeyTypes")
+            void shouldNotFailWhenAuthenticationAttemptsReadThrows(JourneyType journeyType) {
+                when(authenticationAttemptsService.getCount(anyString(), any(), any()))
+                        .thenThrow(new RuntimeException("DynamoDB unavailable"));
+
+                var result =
+                        userActionsManager.sentSmsOtpNotification(journeyType, permissionContext);
+
+                var codeRequestType =
+                        CodeRequestType.getCodeRequestType(SupportedCodeType.MFA, journeyType);
+                verify(authenticationAttemptsService)
+                        .createOrIncrementCount(
+                                eq(EMAIL),
+                                anyLong(),
+                                eq(journeyType),
+                                eq(CountType.REQUEST_SMS_CODE));
+                ArgumentCaptor<AuthSessionItem> captor =
+                        ArgumentCaptor.forClass(AuthSessionItem.class);
+                verify(authSessionService).updateSession(captor.capture());
+                assertEquals(1, captor.getValue().getCodeRequestCount(codeRequestType));
+                verify(codeStorageService, never())
+                        .saveBlockedForEmail(anyString(), anyString(), anyLong());
+                assertTrue(result.isSuccess());
+            }
+
+            @ParameterizedTest
+            @MethodSource("journeyTypes")
             void shouldBlockAndResetCountWhenMaxRetriesReached(JourneyType journeyType) {
                 var codeRequestType =
                         CodeRequestType.getCodeRequestType(SupportedCodeType.MFA, journeyType);
@@ -716,7 +795,8 @@ class UserActionsManagerTest {
             assertTrue(userActionsManager.correctPasswordReceived(context).isSuccess());
             assertTrue(userActionsManager.passwordReset(journeyType, context).isSuccess());
             assertTrue(userActionsManager.sentSmsOtpNotification(journeyType, context).isSuccess());
-            assertTrue(userActionsManager.incorrectSmsOtpReceived().isSuccess());
+            assertTrue(
+                    userActionsManager.incorrectSmsOtpReceived(journeyType, context).isSuccess());
             assertTrue(userActionsManager.correctSmsOtpReceived(context).isSuccess());
             assertTrue(userActionsManager.incorrectAuthAppOtpReceived().isSuccess());
             assertTrue(userActionsManager.correctAuthAppOtpReceived(context).isSuccess());
