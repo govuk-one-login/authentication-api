@@ -763,7 +763,7 @@ Mappings:
       argon2Parallelism: "1"
       passwordRehashOnLoginEnabled: "false"
       relyingPartyId: account.gov.uk
-      notifyApiKey: "{{resolve:secretsmanager:/deploy/production/notify_api_key::::4c5fc46b-8d77-4cf6-a226-7221c64d35ed}}"
+      notifyApiKey: "{{resolve:secretsmanager:/deploy/production/notify_api_key::::abdafb0d-3126-4647-87b2-7428292d6bed}}"
       passkeyPromptSuppressionInMinutes: 10080
   LambdaConfiguration:
     account-recovery:
