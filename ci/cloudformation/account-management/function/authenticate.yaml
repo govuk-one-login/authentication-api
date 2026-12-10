@@ -64,7 +64,11 @@ Resources:
       LoggingConfig:
         LogGroup: !Ref AuthenticateFunctionLogGroup
       Policies:
-        - !Ref LambdaBasicExecutionPolicy
+        - !If [
+            SwitchToSpokeVpc,
+            !Ref LambdaBasicExecutionPolicySpokeVpc,
+            !Ref LambdaBasicExecutionPolicy,
+          ]
         - !Ref AuditSigningKeyLambdaKmsSigningPolicy
         - !Ref DynamoUserReadAccessPolicy
         - !Ref AuthInternalApiTxMAAuditQueueAccessPolicy

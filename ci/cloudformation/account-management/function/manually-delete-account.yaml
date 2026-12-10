@@ -79,7 +79,11 @@ Resources:
       LoggingConfig:
         LogGroup: !Ref ManuallyDeleteAccountFunctionLogGroup
       Policies:
-        - !Ref LambdaBasicExecutionPolicy
+        - !If [
+            SwitchToSpokeVpc,
+            !Ref LambdaBasicExecutionPolicySpokeVpc,
+            !Ref LambdaBasicExecutionPolicy,
+          ]
         - Version: 2012-10-17
           Statement:
             - Sid: AllowKmsSignForAccountDataToken

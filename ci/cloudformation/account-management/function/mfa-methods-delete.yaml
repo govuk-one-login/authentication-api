@@ -35,7 +35,11 @@ Resources:
       LoggingConfig:
         LogGroup: !Ref MfaMethodDeleteFunctionLogGroup
       Policies:
-        - !Ref LambdaBasicExecutionPolicy
+        - !If [
+            SwitchToSpokeVpc,
+            !Ref LambdaBasicExecutionPolicySpokeVpc,
+            !Ref LambdaBasicExecutionPolicy,
+          ]
         - !Ref AuditSigningKeyLambdaKmsSigningPolicy
         - !Ref DynamoUserReadWriteAccessPolicy
         - !Ref AuthInternalApiTxMAAuditQueueAccessPolicy

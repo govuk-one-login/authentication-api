@@ -899,8 +899,7 @@ Resources:
     Type: AWS::EC2::SecurityGroup
     Properties:
       GroupDescription: Allow egress to external services
-      VpcId:
-        Fn::ImportValue: !Sub ${VpcStackName}-VpcId
+      VpcId: !ImportValue "spoke-vpc-VpcId" # Hardcoded VPC name for spoke VPC
       SecurityGroupEgress:
         - Description: Allow all outgoing HTTPS requests from security group
           CidrIp: 0.0.0.0/0
@@ -912,15 +911,13 @@ Resources:
     Type: AWS::EC2::SecurityGroup
     Properties:
       GroupDescription: Lambda Security Group permissions ruleset
-      VpcId:
-        Fn::ImportValue: !Sub ${VpcStackName}-VpcId
+      VpcId: !ImportValue "spoke-vpc-VpcId" # Hardcoded VPC name for spoke VPC
       SecurityGroupEgress:
         - Description: Allow outbound traffic to vpc endpoints
           IpProtocol: tcp
           FromPort: 443
           ToPort: 443
-          DestinationSecurityGroupId:
-            Fn::ImportValue: !Sub ${VpcStackName}-AWSServicesEndpointSecurityGroupId
+          DestinationSecurityGroupId: !ImportValue "spoke-vpc-AWSServicesEndpointSecurityGroupId" # Hardcoded VPC name for spoke VPC
         - Description: Allow outbound traffic to elasticache
           IpProtocol: tcp
           FromPort: 6379
@@ -1163,8 +1160,46 @@ Resources:
               ArnLikeIfExists:
                 ec2:Vpc: !Sub
                   - arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:vpc/${VpcId}
-                  - VpcId:
-                      Fn::ImportValue: !Sub "${VpcStackName}-VpcId"
+                  - VpcId: !ImportValue "vpc-VpcId" # Hardcoded VPC name for legacy VPC
+          - Sid: XRay
+            Effect: Allow
+            Action: xray:*
+            Resource: "*"
+
+  LambdaBasicExecutionPolicySpokeVpc:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: "IAM policy for Lambda Basic Execution in Spoke VPC"
+      Path: !Sub
+        - /${Env}/auth-am-default/
+        - Env: !If [UseSubEnvironment, !Ref SubEnvironment, !Ref Environment]
+      PolicyDocument:
+        Version: 2012-10-17
+        Statement:
+          - Sid: LoggingFromLambda
+            Effect: Allow
+            Action:
+              - logs:CreateLogGroup
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+            Resource:
+              - "*"
+              - "arn:aws:logs:*:*:*"
+          - Sid: ManagingVPCConnection
+            Effect: Allow
+            Action:
+              - ec2:DescribeNetworkInterfaces
+              - ec2:CreateNetworkInterface
+              - ec2:DeleteNetworkInterface
+              - ec2:DescribeSubnets
+              - ec2:AssignPrivateIpAddresses
+              - ec2:UnassignPrivateIpAddresses
+            Resource: "*"
+            Condition:
+              ArnLikeIfExists:
+                ec2:Vpc: !Sub
+                  - arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:vpc/${VpcId}
+                  - VpcId: !ImportValue "spoke-vpc-VpcId" # Hardcoded VPC name for spoke VPC
           - Sid: XRay
             Effect: Allow
             Action: xray:*
