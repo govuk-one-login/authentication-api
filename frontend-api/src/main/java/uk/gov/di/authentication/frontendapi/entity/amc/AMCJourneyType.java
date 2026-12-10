@@ -32,12 +32,13 @@ public enum AMCJourneyType {
         };
     }
 
-    public TransportJWTConfig getTransportJwtConfig(ConfigurationService config) {
+    public TransportJWTConfig getTransportJwtConfig(
+            ConfigurationService config, String rpClientId) {
         return switch (this) {
             case SSAD -> new TransportJWTConfig(
-                    AMCScope.ACCOUNT_DELETE, config.getAMCSsadRedirectURI());
+                    AMCScope.ACCOUNT_DELETE, config.getAMCSsadRedirectURI(), rpClientId);
             case PASSKEY_CREATE -> new TransportJWTConfig(
-                    AMCScope.PASSKEY_CREATE, config.getAMCCreatePasskeyRedirectURI());
+                    AMCScope.PASSKEY_CREATE, config.getAMCCreatePasskeyRedirectURI(), null);
         };
     }
 }
