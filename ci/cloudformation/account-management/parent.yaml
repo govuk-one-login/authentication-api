@@ -292,6 +292,17 @@ Conditions:
       !Equals [!Ref Environment, "build"],
     ]
 
+  AddAccountComponentsVpcEndpointId:
+    Fn::Not:
+      - Fn::Equals:
+          - !FindInMap [
+              EnvironmentConfiguration,
+              !Ref Environment,
+              accountComponentsVpcEndpointId,
+              DefaultValue: "",
+            ]
+          - ""
+
 Mappings:
   EnvironmentConfiguration:
     authdev1:
@@ -580,6 +591,7 @@ Mappings:
       argon2Iterations: "2"
       argon2Parallelism: "1"
       notifyApiKey: "{{resolve:secretsmanager:/deploy/staging/notify_api_key::::fc8effae-f978-4de8-9ada-c1dce5f88502}}"
+      accountComponentsVpcEndpointId: vpce-04ae8d53b32b38278
     integration:
       accessTokenStoreTableEncryptionKey: arn:aws:kms:eu-west-2:761723964695:key/11fdf47e-ce54-4d47-a9cf-7544489a112a
       accountModifiersTableEncryptionKey: arn:aws:kms:eu-west-2:761723964695:key/1e526227-051b-4078-ae10-46bda94e71c4
@@ -621,6 +633,7 @@ Mappings:
       accountManagementInternationalSmsEnabled: false
       internationalSmsSendingEnabled: false
       testSigningKeyEnabled: false
+      accountComponentsVpcEndpointId: vpce-0553cfc8fc1aeb970
       accessTokenJwksUrl: https://oidc.integration.account.gov.uk/.well-known/jwks.json
       accountDataApiId: hoidt6wujb
       inactiveAccountDeletionClientId: inactive-account-deletion
@@ -692,6 +705,7 @@ Mappings:
       argon2Iterations: "2"
       argon2Parallelism: "1"
       notifyApiKey: "{{resolve:secretsmanager:/deploy/production/notify_api_key::::abdafb0d-3126-4647-87b2-7428292d6bed}}"
+      accountComponentsVpcEndpointId: vpce-0d6fa47d5c9ae876d
   LambdaConfiguration:
     account-recovery:
       RunbookLink: "https://govukverify.atlassian.net/l/cp/LfLKwP4s"

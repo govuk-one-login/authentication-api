@@ -54,6 +54,15 @@ Resources:
                       DefaultValue: [],
                     ]
               - !Ref AWS::NoValue
+          - Fn::If:
+              - AddAccountComponentsVpcEndpointId
+              - !FindInMap [
+                  EnvironmentConfiguration,
+                  !Ref Environment,
+                  accountComponentsVpcEndpointId,
+                  DefaultValue: "",
+                ]
+              - !Ref AWS::NoValue
       Auth:
         ResourcePolicy:
           CustomStatements:
@@ -96,6 +105,15 @@ Resources:
                                 HomeApiVpcEndpointId,
                                 DefaultValue: [],
                               ]
+                        - !Ref AWS::NoValue
+                    - Fn::If:
+                        - AddAccountComponentsVpcEndpointId
+                        - !FindInMap [
+                            EnvironmentConfiguration,
+                            !Ref Environment,
+                            accountComponentsVpcEndpointId,
+                            DefaultValue: "",
+                          ]
                         - !Ref AWS::NoValue
       DefinitionBody:
         Fn::Transform:
