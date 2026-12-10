@@ -582,7 +582,7 @@ Mappings:
       lastSignedInBackfillMaxItemsPerSegment: "1500"
       lastSignedInBackfillPauseBetweenInvocationsMs: "60000"
       lastSignedInBackfillMaxInvocations: "100"
-      notifyApiKey: "{{resolve:secretsmanager:/deploy/production/notify_api_key::::4c5fc46b-8d77-4cf6-a226-7221c64d35ed}}"
+      notifyApiKey: "{{resolve:secretsmanager:/deploy/production/notify_api_key::::abdafb0d-3126-4647-87b2-7428292d6bed}}"
 
   ProdNotifyTemplateMap:
     Templates:
