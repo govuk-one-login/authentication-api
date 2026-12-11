@@ -921,6 +921,52 @@ class VerifyMfaCodeHandlerTest {
             verifyNoInteractions(cloudwatchMetricsService);
         }
 
+        private static Stream<Arguments> allJourneyTypesForEachMfaMethodType() {
+            return Arrays.stream(JourneyType.values())
+                    .flatMap(
+                            journeyType ->
+                                    Stream.of(
+                                            Arguments.of(
+                                                    journeyType,
+                                                    MFAMethodType.AUTH_APP,
+                                                    AUTH_APP_SECRET),
+                                            Arguments.of(
+                                                    journeyType,
+                                                    MFAMethodType.SMS,
+                                                    UK_MOBILE_NUMBER)));
+        }
+
+        @ParameterizedTest
+        @MethodSource("allJourneyTypesForEachMfaMethodType")
+        void shouldReturn400AndNotVerifyCodeWhenUserProfileIsMissing(
+                JourneyType journeyType, MFAMethodType mfaMethodType, String profileInformation)
+                throws Json.JsonException {
+            when(authenticationService.getUserProfileByEmailMaybe(EMAIL))
+                    .thenReturn(Optional.empty());
+
+            var result =
+                    makeCallWithCode(
+                            new VerifyMfaCodeRequest(
+                                    mfaMethodType, CODE, journeyType, profileInformation));
+
+            assertThat(result, hasStatus(400));
+            assertThat(result, hasJsonBody(ErrorResponse.EMAIL_HAS_NO_USER_PROFILE));
+            assertThat(
+                    logging.events(),
+                    hasItem(
+                            withMessageContaining(
+                                    "No user profile found for journey type " + journeyType)));
+            assertThat(authSession.getVerifiedMfaMethodType(), equalTo(null));
+            verify(authSessionService, never()).updateSession(any());
+            verifyNoInteractions(mfaCodeProcessorFactory);
+            verifyNoInteractions(mfaMethodsService);
+            verifyNoInteractions(codeStorageService);
+            verifyNoInteractions(authenticationAttemptsService);
+            verifyNoInteractions(auditService);
+            verifyNoInteractions(structuredAuditService);
+            verifyNoInteractions(cloudwatchMetricsService);
+        }
+
         private static Stream<Arguments> blockedCodeForAuthAppOTPEnteredTooManyTimes() {
             return Stream.of(
                     Arguments.of(

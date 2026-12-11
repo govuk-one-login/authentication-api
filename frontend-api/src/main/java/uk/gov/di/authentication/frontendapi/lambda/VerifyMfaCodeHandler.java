@@ -202,7 +202,13 @@ public class VerifyMfaCodeHandler extends BaseFrontendHandler<VerifyMfaCodeReque
 
         var journeyType = codeRequest.getJourneyType();
         Optional<UserProfile> userProfileMaybe = userContext.userProfile();
-        UserProfile userProfile = userProfileMaybe.orElse(null);
+
+        if (userProfileMaybe.isEmpty()) {
+            LOG.error("No user profile found for journey type {}", journeyType);
+            return generateApiGatewayProxyErrorResponse(
+                    400, ErrorResponse.EMAIL_HAS_NO_USER_PROFILE);
+        }
+        UserProfile userProfile = userProfileMaybe.get();
 
         Optional<String> maybeRpPairwiseId = getRpPairwiseId(userProfile, authSession);
 
@@ -217,10 +223,6 @@ public class VerifyMfaCodeHandler extends BaseFrontendHandler<VerifyMfaCodeReque
 
         if (isInvalidCodeRequestType(codeRequest, journeyType))
             return generateApiGatewayProxyErrorResponse(400, INVALID_NOTIFICATION_TYPE);
-
-        if (userProfileMissingForReauthenticationJourney(userProfile, journeyType))
-            return generateApiGatewayProxyErrorResponse(
-                    400, ErrorResponse.EMAIL_HAS_NO_USER_PROFILE);
 
         if (checkErrorCountsForReauthAndEmitFailedAuditEventIfBlocked(
                 journeyType, userProfile, auditContext, maybeRpPairwiseId))
@@ -250,11 +252,6 @@ public class VerifyMfaCodeHandler extends BaseFrontendHandler<VerifyMfaCodeReque
             return true;
         }
         return false;
-    }
-
-    private static boolean userProfileMissingForReauthenticationJourney(
-            UserProfile userProfile, JourneyType journeyType) {
-        return userProfile == null && journeyType == REAUTHENTICATION;
     }
 
     private boolean checkErrorCountsForReauthAndEmitFailedAuditEventIfBlocked(
