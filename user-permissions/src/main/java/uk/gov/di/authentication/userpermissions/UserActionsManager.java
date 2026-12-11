@@ -96,8 +96,24 @@ public class UserActionsManager {
         if (journeyType == JourneyType.PASSWORD_RESET) {
             var updatedSession = permissionContext.authSessionItem().incrementPasswordResetCount();
             getAuthSessionService().updateSession(updatedSession);
-            if (updatedSession.getPasswordResetCount()
-                    >= configurationService.getCodeMaxRetries()) {
+
+            var authSessionPasswordResetCount = updatedSession.getPasswordResetCount();
+            incrementCodeRequestCountInAuthenticationAttempts(
+                    permissionContext, journeyType, CountType.REQUEST_PASSWORD_RESET_CODE);
+            var authenticationAttemptsPasswordResetCount =
+                    getCodeRequestCountFromAuthenticationAttempts(
+                            permissionContext, journeyType, CountType.REQUEST_PASSWORD_RESET_CODE);
+            if (authenticationAttemptsPasswordResetCount.isPresent()) {
+                LOG.info(
+                        "Password reset email request count consistency: journey type: {}, auth session count: {}, authentication attempts count: {}, match: {}",
+                        journeyType,
+                        authSessionPasswordResetCount,
+                        authenticationAttemptsPasswordResetCount.get(),
+                        authSessionPasswordResetCount
+                                == authenticationAttemptsPasswordResetCount.get());
+            }
+
+            if (authSessionPasswordResetCount >= configurationService.getCodeMaxRetries()) {
                 blockAndResetForEmail(
                         permissionContext.emailAddress(),
                         RESET_PASSWORD_WITH_CODE,

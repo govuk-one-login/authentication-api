@@ -14,9 +14,7 @@ import uk.gov.di.authentication.shared.exceptions.AuthenticationAttemptsExceptio
 import uk.gov.di.authentication.shared.helpers.NowHelper;
 
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.EnumMap;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -39,9 +37,11 @@ public class AuthenticationAttemptsService extends BaseDynamoService<Authenticat
 
     private static final int MAX_ATTEMPTS = 3;
 
-    public static final Set<CountType> OTP_REQUEST_COUNT_TYPES =
-            Collections.unmodifiableSet(
-                    EnumSet.of(CountType.REQUEST_SMS_CODE, CountType.REQUEST_EMAIL_CODE));
+    private static final Set<CountType> OTP_REQUEST_COUNT_TYPES =
+            Set.of(
+                    CountType.REQUEST_SMS_CODE,
+                    CountType.REQUEST_EMAIL_CODE,
+                    CountType.REQUEST_PASSWORD_RESET_CODE);
 
     public void createOrIncrementCount(
             String internalSubjectId, long ttl, JourneyType journeyType, CountType countType) {

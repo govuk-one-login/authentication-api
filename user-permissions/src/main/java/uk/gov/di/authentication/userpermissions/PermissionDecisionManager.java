@@ -709,6 +709,7 @@ public class PermissionDecisionManager {
                     .EXCEEDED_INCORRECT_MFA_OTP_SUBMISSION_LIMIT;
             case REQUEST_SMS_CODE -> ForbiddenReason.EXCEEDED_SEND_MFA_OTP_NOTIFICATION_LIMIT;
             case REQUEST_EMAIL_CODE -> ForbiddenReason.EXCEEDED_SEND_EMAIL_OTP_NOTIFICATION_LIMIT;
+            case REQUEST_PASSWORD_RESET_CODE -> ForbiddenReason.BLOCKED_FOR_PW_RESET_REQUEST;
         };
     }
 
