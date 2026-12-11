@@ -205,7 +205,11 @@ Resources:
       LoggingConfig:
         LogGroup: !Ref NotificationHandlerFunctionLogGroup
       Policies:
-        - !Ref LambdaBasicExecutionPolicy
+        - !If [
+            SwitchToSpokeVpc,
+            !Ref LambdaBasicExecutionPolicySpokeVpc,
+            !Ref LambdaBasicExecutionPolicy,
+          ]
         - !Ref S3AcceptanceTestsBucketPolicy
         - !Ref AuditEventsSnsPolicy
         - !Ref DynamoInternationalNumberSendCountReadWriteAccessPolicy
