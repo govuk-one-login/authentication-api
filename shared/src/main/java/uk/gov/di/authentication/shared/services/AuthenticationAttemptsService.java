@@ -41,7 +41,10 @@ public class AuthenticationAttemptsService extends BaseDynamoService<Authenticat
 
     public static final Set<CountType> OTP_REQUEST_COUNT_TYPES =
             Collections.unmodifiableSet(
-                    EnumSet.of(CountType.REQUEST_SMS_CODE, CountType.REQUEST_EMAIL_CODE));
+                    EnumSet.of(
+                            CountType.REQUEST_SMS_CODE,
+                            CountType.REQUEST_EMAIL_CODE,
+                            CountType.REQUEST_PASSWORD_RESET_CODE));
 
     public void createOrIncrementCount(
             String internalSubjectId, long ttl, JourneyType journeyType, CountType countType) {
