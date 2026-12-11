@@ -5,4 +5,5 @@ public enum AccountDeletionReason {
     SUPPORT_INITIATED,
     SECURITY_INITIATED,
     INACTIVE_ACCOUNT,
+    USER_INITIATED_SELF_SERVE
 }
