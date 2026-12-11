@@ -182,7 +182,7 @@ public class AccountInterventionsHandlerIntegrationTest extends ApiGatewayHandle
 
     private String setupUserAndRetrieveUserId(String emailAddress) {
         userStore.signUp(emailAddress, TEST_PASSWORD, SUBJECT);
-        byte[] salt = userStore.addSalt(emailAddress);
+        byte[] salt = userStore.getOrGenerateSalt(emailAddress);
         return ClientSubjectHelper.calculatePairwiseIdentifier(
                 SUBJECT.getValue(), INTERNAl_SECTOR_HOST, salt);
     }

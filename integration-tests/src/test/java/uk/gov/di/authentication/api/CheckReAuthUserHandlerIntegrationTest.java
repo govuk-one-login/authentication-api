@@ -277,7 +277,7 @@ public class CheckReAuthUserHandlerIntegrationTest extends ApiGatewayHandlerInte
     }
 
     private String setupPairwiseId() {
-        byte[] salt = userStore.addSalt(TEST_EMAIL);
+        byte[] salt = userStore.getOrGenerateSalt(TEST_EMAIL);
         return ClientSubjectHelper.calculatePairwiseIdentifier(
                 SUBJECT.getValue(), INTERNAL_SECTOR_HOST, salt);
     }

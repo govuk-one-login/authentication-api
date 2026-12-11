@@ -538,7 +538,7 @@ class VerifyCodeHandlerIntegrationTest extends ApiGatewayHandlerIntegrationTest 
         userStore.updateTermsAndConditions(EMAIL_ADDRESS, "1.0");
 
         var userProfile = userStore.getUserProfileFromEmail(EMAIL_ADDRESS).orElseThrow();
-        byte[] salt = userStore.addSalt(EMAIL_ADDRESS);
+        byte[] salt = userStore.getOrGenerateSalt(EMAIL_ADDRESS);
         String rpPairwiseId =
                 ClientSubjectHelper.calculatePairwiseIdentifier(
                         userProfile.getSubjectID(), RP_SECTOR_HOST, salt);

@@ -105,7 +105,7 @@ class MFAMethodsCreateHandlerIntegrationTest extends ApiGatewayHandlerIntegratio
         userStore.signUp(TEST_EMAIL, TEST_PASSWORD);
         testPublicSubject =
                 userStore.getUserProfileFromEmail(TEST_EMAIL).get().getPublicSubjectID();
-        byte[] salt = userStore.addSalt(TEST_EMAIL);
+        byte[] salt = userStore.getOrGenerateSalt(TEST_EMAIL);
         testInternalSubject =
                 ClientSubjectHelper.calculatePairwiseIdentifier(
                         userStore.getUserProfileFromEmail(TEST_EMAIL).get().getSubjectID(),

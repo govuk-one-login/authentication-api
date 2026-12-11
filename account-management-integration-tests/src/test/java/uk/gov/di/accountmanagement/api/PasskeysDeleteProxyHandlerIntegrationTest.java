@@ -91,7 +91,7 @@ class PasskeysDeleteProxyHandlerIntegrationTest extends ApiGatewayHandlerIntegra
     void shouldProxy204ResponseFromAccountDataApiAndSendSuccessAuditEvent() {
         // Arrange
         var publicSubjectId = userStore.signUp(TEST_EMAIL, TEST_PASSWORD);
-        userStore.addSalt(TEST_EMAIL);
+        userStore.getOrGenerateSalt(TEST_EMAIL);
         handler =
                 new PasskeysDeleteProxyHandler(
                         txmaEnabledConfigurationService(
@@ -163,7 +163,7 @@ class PasskeysDeleteProxyHandlerIntegrationTest extends ApiGatewayHandlerIntegra
     void shouldSendPasskeyDeletedEmailNotification() {
         // Arrange
         var publicSubjectId = userStore.signUp(TEST_EMAIL, TEST_PASSWORD);
-        userStore.addSalt(TEST_EMAIL);
+        userStore.getOrGenerateSalt(TEST_EMAIL);
         handler =
                 new PasskeysDeleteProxyHandler(
                         txmaEnabledConfigurationService(
@@ -237,7 +237,7 @@ class PasskeysDeleteProxyHandlerIntegrationTest extends ApiGatewayHandlerIntegra
     void shouldProxy404ResponseFromAccountDataApi() {
         // Arrange
         var publicSubjectId = userStore.signUp(TEST_EMAIL, TEST_PASSWORD);
-        userStore.addSalt(TEST_EMAIL);
+        userStore.getOrGenerateSalt(TEST_EMAIL);
         handler =
                 new PasskeysDeleteProxyHandler(
                         txmaEnabledConfigurationService(
@@ -295,7 +295,7 @@ class PasskeysDeleteProxyHandlerIntegrationTest extends ApiGatewayHandlerIntegra
     void shouldProxy500ResponseFromAccountDataApi() {
         // Arrange
         var publicSubjectId = userStore.signUp(TEST_EMAIL, TEST_PASSWORD);
-        userStore.addSalt(TEST_EMAIL);
+        userStore.getOrGenerateSalt(TEST_EMAIL);
         handler =
                 new PasskeysDeleteProxyHandler(
                         txmaEnabledConfigurationService(
@@ -353,7 +353,7 @@ class PasskeysDeleteProxyHandlerIntegrationTest extends ApiGatewayHandlerIntegra
     void shouldNotDeletePasskeyIfPasskeysRetrievalFails() {
         // Arrange
         var publicSubjectId = userStore.signUp(TEST_EMAIL, TEST_PASSWORD);
-        userStore.addSalt(TEST_EMAIL);
+        userStore.getOrGenerateSalt(TEST_EMAIL);
         handler =
                 new PasskeysDeleteProxyHandler(
                         txmaEnabledConfigurationService(

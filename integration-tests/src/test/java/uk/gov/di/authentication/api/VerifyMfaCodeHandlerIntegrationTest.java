@@ -1073,7 +1073,7 @@ class VerifyMfaCodeHandlerIntegrationTest extends ApiGatewayHandlerIntegrationTe
         if (journeyType == JourneyType.REAUTHENTICATION) {
             expectedError = ErrorResponse.TOO_MANY_INVALID_REAUTH_ATTEMPTS;
             var userProfile = userStore.getUserProfileFromEmail(EMAIL_ADDRESS).orElseThrow();
-            byte[] salt = userStore.addSalt(EMAIL_ADDRESS);
+            byte[] salt = userStore.getOrGenerateSalt(EMAIL_ADDRESS);
             String rpPairwiseId =
                     ClientSubjectHelper.calculatePairwiseIdentifier(
                             userProfile.getSubjectID(), SECTOR_IDENTIFIER_HOST, salt);
@@ -1796,7 +1796,7 @@ class VerifyMfaCodeHandlerIntegrationTest extends ApiGatewayHandlerIntegrationTe
     @Test
     void shouldEmitAuthReauthFailedWhenOtpAttemptsExceededDuringReauthentication() {
         var userProfile = userStore.getUserProfileFromEmail(EMAIL_ADDRESS).orElseThrow();
-        byte[] salt = userStore.addSalt(EMAIL_ADDRESS);
+        byte[] salt = userStore.getOrGenerateSalt(EMAIL_ADDRESS);
         String rpPairwiseId =
                 ClientSubjectHelper.calculatePairwiseIdentifier(
                         userProfile.getSubjectID(), SECTOR_IDENTIFIER_HOST, salt);

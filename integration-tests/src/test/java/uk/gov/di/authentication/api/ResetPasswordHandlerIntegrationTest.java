@@ -131,7 +131,7 @@ class ResetPasswordHandlerIntegrationTest extends ApiGatewayHandlerIntegrationTe
         var session = authSessionStore.addSession(sessionId);
         var phoneNumber = "+441234567890";
         userStore.signUp(EMAIL_ADDRESS, "password-1", SUBJECT);
-        byte[] salt = userStore.addSalt(EMAIL_ADDRESS);
+        byte[] salt = userStore.getOrGenerateSalt(EMAIL_ADDRESS);
         userStore.addVerifiedPhoneNumber(EMAIL_ADDRESS, phoneNumber);
         authSessionStore.updateSession(
                 session.withEmailAddress(EMAIL_ADDRESS)
@@ -171,7 +171,7 @@ class ResetPasswordHandlerIntegrationTest extends ApiGatewayHandlerIntegrationTe
         var session = authSessionStore.addSession(sessionId);
         var phoneNumber = "+441234567890";
         userStore.signUp(EMAIL_ADDRESS, "password-1", SUBJECT);
-        byte[] salt = userStore.addSalt(EMAIL_ADDRESS);
+        byte[] salt = userStore.getOrGenerateSalt(EMAIL_ADDRESS);
         userStore.addVerifiedPhoneNumber(EMAIL_ADDRESS, phoneNumber);
         authSessionStore.updateSession(
                 session.withEmailAddress(EMAIL_ADDRESS)
@@ -329,7 +329,7 @@ class ResetPasswordHandlerIntegrationTest extends ApiGatewayHandlerIntegrationTe
                 session.withEmailAddress(EMAIL_ADDRESS)
                         .withResetPasswordEmailCodeVerified(EMAIL_ADDRESS)
                         .withHasVerifiedWithMfa(true));
-        byte[] salt = userStore.addSalt(EMAIL_ADDRESS);
+        byte[] salt = userStore.getOrGenerateSalt(EMAIL_ADDRESS);
 
         var response =
                 makeRequest(
@@ -376,7 +376,7 @@ class ResetPasswordHandlerIntegrationTest extends ApiGatewayHandlerIntegrationTe
         var sessionId = IdGenerator.generate();
         var session = authSessionStore.addSession(sessionId);
         userStore.signUp(EMAIL_ADDRESS, "password-1", SUBJECT);
-        byte[] salt = userStore.addSalt(EMAIL_ADDRESS);
+        byte[] salt = userStore.getOrGenerateSalt(EMAIL_ADDRESS);
         userStore.addMfaMethod(
                 EMAIL_ADDRESS, MFAMethodType.AUTH_APP, authAppVerified, true, "credential");
         authSessionStore.updateSession(
@@ -417,7 +417,7 @@ class ResetPasswordHandlerIntegrationTest extends ApiGatewayHandlerIntegrationTe
         var sessionId = IdGenerator.generate();
         var session = authSessionStore.addSession(sessionId);
         userStore.signUp(EMAIL_ADDRESS, "password-1", SUBJECT);
-        byte[] salt = userStore.addSalt(EMAIL_ADDRESS);
+        byte[] salt = userStore.getOrGenerateSalt(EMAIL_ADDRESS);
         userStore.addVerifiedPhoneNumber(EMAIL_ADDRESS, INTERNATIONAL_MOBILE_NUMBER);
         authSessionStore.updateSession(
                 session.withEmailAddress(EMAIL_ADDRESS)
@@ -498,7 +498,7 @@ class ResetPasswordHandlerIntegrationTest extends ApiGatewayHandlerIntegrationTe
         var sessionId = IdGenerator.generate();
         var session = authSessionStore.addSession(sessionId);
         userStore.signUp(EMAIL_ADDRESS, "password-1", SUBJECT);
-        userStore.addSalt(EMAIL_ADDRESS);
+        userStore.getOrGenerateSalt(EMAIL_ADDRESS);
         userStore.addVerifiedPhoneNumber(EMAIL_ADDRESS, INTERNATIONAL_MOBILE_NUMBER);
         authSessionStore.updateSession(
                 session.withEmailAddress(EMAIL_ADDRESS)

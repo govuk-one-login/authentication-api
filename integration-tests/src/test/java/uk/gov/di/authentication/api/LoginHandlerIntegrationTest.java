@@ -425,7 +425,7 @@ class LoginHandlerIntegrationTest extends ApiGatewayHandlerIntegrationTest {
             authSessionExtension.addRpSectorIdentifierHostToSession(
                     sessionId, SECTOR_IDENTIFIER_HOST);
             var userProfile = userStore.getUserProfileFromEmail(email).orElseThrow();
-            byte[] salt = userStore.addSalt(email);
+            byte[] salt = userStore.getOrGenerateSalt(email);
             String rpPairwiseId =
                     ClientSubjectHelper.calculatePairwiseIdentifier(
                             userProfile.getSubjectID(), SECTOR_IDENTIFIER_HOST, salt);

@@ -33,7 +33,7 @@ class MFAMethodsRetrieveHandlerIntegrationTest extends ApiGatewayHandlerIntegrat
     void setUp() {
         publicSubjectId = userStore.signUp(EMAIL, PASSWORD);
         handler = new MFAMethodsRetrieveHandler(TXMA_ENABLED_CONFIGURATION_SERVICE);
-        byte[] salt = userStore.addSalt(EMAIL);
+        byte[] salt = userStore.getOrGenerateSalt(EMAIL);
         testInternalSubject =
                 ClientSubjectHelper.calculatePairwiseIdentifier(
                         userStore.getUserProfileFromEmail(EMAIL).get().getSubjectID(),

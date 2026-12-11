@@ -209,7 +209,7 @@ public class AuthenticateIntegrationTest extends ApiGatewayHandlerIntegrationTes
     private String setupUserAndRetrieveUserId(String emailAddress, String password) {
         Subject subject = new Subject();
         userStore.signUp(emailAddress, password, subject);
-        byte[] salt = userStore.addSalt(emailAddress);
+        byte[] salt = userStore.getOrGenerateSalt(emailAddress);
         return ClientSubjectHelper.calculatePairwiseIdentifier(
                 subject.getValue(), "test.account.gov.uk", salt);
     }

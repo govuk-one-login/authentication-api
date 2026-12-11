@@ -205,7 +205,7 @@ public class RemoveAccountIntegrationTest extends ApiGatewayHandlerIntegrationTe
 
     private String setupUserAndRetrieveInternalCommonSubId() {
         userStore.signUp(EMAIL, "password-1", SUBJECT);
-        byte[] salt = userStore.addSalt(EMAIL);
+        byte[] salt = userStore.getOrGenerateSalt(EMAIL);
         var internalCommonSubjectId =
                 ClientSubjectHelper.calculatePairwiseIdentifier(
                         SUBJECT.getValue(), INTERNAl_SECTOR_HOST, salt);
