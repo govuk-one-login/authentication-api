@@ -176,6 +176,75 @@ class UserActionsManagerTest {
             }
 
             @Test
+            void shouldWritePasswordResetCodeCountToAuthenticationAttempts() {
+                var ttlSeconds = 3600L;
+                when(configurationService.getCodeRequestCountTTL()).thenReturn(ttlSeconds);
+
+                var before = Instant.now().getEpochSecond();
+                var result =
+                        userActionsManager.sentEmailOtpNotification(
+                                JourneyType.PASSWORD_RESET, permissionContext);
+                var after = Instant.now().getEpochSecond();
+
+                ArgumentCaptor<Long> ttlCaptor = ArgumentCaptor.forClass(Long.class);
+                verify(authenticationAttemptsService, times(1))
+                        .createOrIncrementCount(
+                                eq(EMAIL),
+                                ttlCaptor.capture(),
+                                eq(JourneyType.PASSWORD_RESET),
+                                eq(CountType.REQUEST_PASSWORD_RESET_CODE));
+                assertTrue(ttlCaptor.getValue() >= before + ttlSeconds);
+                assertTrue(ttlCaptor.getValue() <= after + ttlSeconds);
+
+                ArgumentCaptor<AuthSessionItem> sessionCaptor =
+                        ArgumentCaptor.forClass(AuthSessionItem.class);
+                verify(authSessionService).updateSession(sessionCaptor.capture());
+                assertEquals(1, sessionCaptor.getValue().getPasswordResetCount());
+                assertTrue(result.isSuccess());
+            }
+
+            @Test
+            void shouldNotFailOrChangeBlockingWhenAuthenticationAttemptsWriteThrows() {
+                doThrow(new RuntimeException("DynamoDB unavailable"))
+                        .when(authenticationAttemptsService)
+                        .createOrIncrementCount(anyString(), anyLong(), any(), any());
+
+                var result =
+                        userActionsManager.sentEmailOtpNotification(
+                                JourneyType.PASSWORD_RESET, permissionContext);
+
+                ArgumentCaptor<AuthSessionItem> captor =
+                        ArgumentCaptor.forClass(AuthSessionItem.class);
+                verify(authSessionService).updateSession(captor.capture());
+                assertEquals(1, captor.getValue().getPasswordResetCount());
+                verify(codeStorageService, never())
+                        .saveBlockedForEmail(anyString(), anyString(), anyLong());
+                assertTrue(result.isSuccess());
+            }
+
+            @Test
+            void shouldNotFailWhenAuthenticationAttemptsReadThrows() {
+                when(authenticationAttemptsService.getCount(anyString(), any(), any()))
+                        .thenThrow(new RuntimeException("DynamoDB unavailable"));
+
+                var result =
+                        userActionsManager.sentEmailOtpNotification(
+                                JourneyType.PASSWORD_RESET, permissionContext);
+
+                verify(authenticationAttemptsService)
+                        .createOrIncrementCount(
+                                eq(EMAIL),
+                                anyLong(),
+                                eq(JourneyType.PASSWORD_RESET),
+                                eq(CountType.REQUEST_PASSWORD_RESET_CODE));
+                ArgumentCaptor<AuthSessionItem> captor =
+                        ArgumentCaptor.forClass(AuthSessionItem.class);
+                verify(authSessionService).updateSession(captor.capture());
+                assertEquals(1, captor.getValue().getPasswordResetCount());
+                assertTrue(result.isSuccess());
+            }
+
+            @Test
             void shouldBlockAndResetCountWhenMaxRetriesReached() {
                 var sessionWithMaxCount = authSession;
                 for (int i = 0; i < 5; i++) {
@@ -233,6 +302,84 @@ class UserActionsManagerTest {
 
             @ParameterizedTest
             @MethodSource("journeyTypeAndNotificationType")
+            void shouldWriteRequestEmailCodeCountToAuthenticationAttempts(
+                    JourneyType journeyType, NotificationType notificationType) {
+                var ttlSeconds = 3600L;
+                when(configurationService.getCodeRequestCountTTL()).thenReturn(ttlSeconds);
+
+                var before = Instant.now().getEpochSecond();
+                var result =
+                        userActionsManager.sentEmailOtpNotification(journeyType, permissionContext);
+                var after = Instant.now().getEpochSecond();
+
+                ArgumentCaptor<Long> ttlCaptor = ArgumentCaptor.forClass(Long.class);
+                verify(authenticationAttemptsService, times(1))
+                        .createOrIncrementCount(
+                                eq(EMAIL),
+                                ttlCaptor.capture(),
+                                eq(journeyType),
+                                eq(CountType.REQUEST_EMAIL_CODE));
+                assertTrue(ttlCaptor.getValue() >= before + ttlSeconds);
+                assertTrue(ttlCaptor.getValue() <= after + ttlSeconds);
+
+                ArgumentCaptor<AuthSessionItem> sessionCaptor =
+                        ArgumentCaptor.forClass(AuthSessionItem.class);
+                verify(authSessionService).updateSession(sessionCaptor.capture());
+                assertEquals(
+                        1,
+                        sessionCaptor
+                                .getValue()
+                                .getCodeRequestCount(notificationType, journeyType));
+                assertTrue(result.isSuccess());
+            }
+
+            @ParameterizedTest
+            @MethodSource("journeyTypeAndNotificationType")
+            void shouldNotFailOrChangeBlockingWhenAuthenticationAttemptsWriteThrows(
+                    JourneyType journeyType, NotificationType notificationType) {
+                doThrow(new RuntimeException("DynamoDB unavailable"))
+                        .when(authenticationAttemptsService)
+                        .createOrIncrementCount(anyString(), anyLong(), any(), any());
+
+                var result =
+                        userActionsManager.sentEmailOtpNotification(journeyType, permissionContext);
+
+                ArgumentCaptor<AuthSessionItem> captor =
+                        ArgumentCaptor.forClass(AuthSessionItem.class);
+                verify(authSessionService).updateSession(captor.capture());
+                assertEquals(
+                        1, captor.getValue().getCodeRequestCount(notificationType, journeyType));
+                verify(codeStorageService, never())
+                        .saveBlockedForEmail(anyString(), anyString(), anyLong());
+                assertTrue(result.isSuccess());
+            }
+
+            @ParameterizedTest
+            @MethodSource("journeyTypeAndNotificationType")
+            void shouldNotFailWhenAuthenticationAttemptsReadThrows(
+                    JourneyType journeyType, NotificationType notificationType) {
+                when(authenticationAttemptsService.getCount(anyString(), any(), any()))
+                        .thenThrow(new RuntimeException("DynamoDB unavailable"));
+
+                var result =
+                        userActionsManager.sentEmailOtpNotification(journeyType, permissionContext);
+
+                verify(authenticationAttemptsService)
+                        .createOrIncrementCount(
+                                eq(EMAIL),
+                                anyLong(),
+                                eq(journeyType),
+                                eq(CountType.REQUEST_EMAIL_CODE));
+                ArgumentCaptor<AuthSessionItem> captor =
+                        ArgumentCaptor.forClass(AuthSessionItem.class);
+                verify(authSessionService).updateSession(captor.capture());
+                assertEquals(
+                        1, captor.getValue().getCodeRequestCount(notificationType, journeyType));
+                assertTrue(result.isSuccess());
+            }
+
+            @ParameterizedTest
+            @MethodSource("journeyTypeAndNotificationType")
             void shouldBlockAndResetCountWhenMaxRetriesReached(
                     JourneyType journeyType, NotificationType notificationType) {
                 var sessionWithMaxCount = authSession;
@@ -280,6 +427,8 @@ class UserActionsManagerTest {
                 verify(authSessionService, never()).updateSession(any());
                 verify(codeStorageService, never())
                         .saveBlockedForEmail(anyString(), anyString(), anyLong());
+                verify(authenticationAttemptsService, never())
+                        .createOrIncrementCount(any(), anyLong(), any(), any());
                 assertTrue(result.isSuccess());
             }
         }

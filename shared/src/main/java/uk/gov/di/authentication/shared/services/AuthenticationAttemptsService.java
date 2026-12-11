@@ -14,10 +14,13 @@ import uk.gov.di.authentication.shared.exceptions.AuthenticationAttemptsExceptio
 import uk.gov.di.authentication.shared.helpers.NowHelper;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 import static uk.gov.di.authentication.shared.entity.AuthenticationAttempts.ATTRIBUTE_AUTH_ATTEMPTS_INTERNAL_SUBJECT_ID;
 import static uk.gov.di.authentication.shared.entity.AuthenticationAttempts.ATTRIBUTE_AUTH_ATTEMPTS_SORT_KEY;
@@ -35,6 +38,13 @@ public class AuthenticationAttemptsService extends BaseDynamoService<Authenticat
     }
 
     private static final int MAX_ATTEMPTS = 3;
+
+    public static final Set<CountType> OTP_REQUEST_COUNT_TYPES =
+            Collections.unmodifiableSet(
+                    EnumSet.of(
+                            CountType.REQUEST_SMS_CODE,
+                            CountType.REQUEST_EMAIL_CODE,
+                            CountType.REQUEST_PASSWORD_RESET_CODE));
 
     public void createOrIncrementCount(
             String internalSubjectId, long ttl, JourneyType journeyType, CountType countType) {
@@ -167,7 +177,7 @@ public class AuthenticationAttemptsService extends BaseDynamoService<Authenticat
         Arrays.stream(CountType.values())
                 // TODO remove temporary ZDD measure to sum deprecated count types
                 .filter(t -> t != CountType.ENTER_SMS_CODE && t != CountType.ENTER_AUTH_APP_CODE)
-                .filter(t -> t != CountType.REQUEST_SMS_CODE)
+                .filter(t -> !OTP_REQUEST_COUNT_TYPES.contains(t))
                 .forEach(
                         countType -> {
                             var count =
