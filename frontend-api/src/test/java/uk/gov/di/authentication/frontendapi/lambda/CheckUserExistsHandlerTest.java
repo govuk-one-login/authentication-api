@@ -202,6 +202,7 @@ class CheckUserExistsHandlerTest {
                             """
                     {"email":%s,
                     "doesUserExist":true,
+                    "internalCommonSubjectId":"%s",
                     "mfaMethodType":"SMS",
                     "phoneNumberLastThree":"%s",
                     "lockoutInformation":[],
@@ -209,7 +210,9 @@ class CheckUserExistsHandlerTest {
                     "needsForcedMFAResetAfterMFACheck":false,
                     "shouldSuppressPasskeyRegistrationPrompt":false}
                     """,
-                            EMAIL_ADDRESS, phoneNumber.substring(phoneNumber.length() - 3));
+                            EMAIL_ADDRESS,
+                            getExpectedInternalPairwiseId(),
+                            phoneNumber.substring(phoneNumber.length() - 3));
             assertEquals(
                     JsonParser.parseString(result.getBody()),
                     JsonParser.parseString(expectedResponse));
@@ -263,14 +266,16 @@ class CheckUserExistsHandlerTest {
                             """
                     {"email":%s,
                     "doesUserExist":true,
+                    "internalCommonSubjectId":"%s",
                     "mfaMethodType":"%s",
-                    "phoneNumberLastThree": %s,
+                    "phoneNumberLastThree":%s,
                     "lockoutInformation":[],
                     "hasActivePasskey":false,
                     "needsForcedMFAResetAfterMFACheck":false,
                     "shouldSuppressPasskeyRegistrationPrompt":false}
                     """,
                             EMAIL_ADDRESS,
+                            getExpectedInternalPairwiseId(),
                             expectedMfaMethodType,
                             expectedFormattedAndRedactedPhoneNumber);
             assertEquals(
@@ -378,6 +383,7 @@ class CheckUserExistsHandlerTest {
                     new CheckUserExistsResponse(
                             EMAIL_ADDRESS,
                             true,
+                            getExpectedInternalPairwiseId(),
                             MFAMethodType.AUTH_APP,
                             null,
                             List.of(
@@ -940,6 +946,7 @@ class CheckUserExistsHandlerTest {
                 objectMapper.readValue(result.getBody(), CheckUserExistsResponse.class);
         assertThat(checkUserExistsResponse.email(), equalTo(EMAIL_ADDRESS));
         assertFalse(checkUserExistsResponse.doesUserExist());
+        assertNull(checkUserExistsResponse.internalCommonSubjectId());
         assertNull(checkUserExistsResponse.hasActivePasskey());
         verify(authSessionService)
                 .updateSessionAttribute(

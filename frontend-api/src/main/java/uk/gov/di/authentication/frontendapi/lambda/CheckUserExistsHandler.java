@@ -43,6 +43,7 @@ import uk.gov.di.authentication.userpermissions.entity.PermissionContext;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 import static uk.gov.di.audit.AuditContext.auditContextFromUserContext;
@@ -144,7 +145,7 @@ public class CheckUserExistsHandler extends BaseFrontendHandler<CheckUserExistsR
                                             configurationService.getInternalSectorUri(),
                                             authenticationService)
                                     .getValue()
-                            : AuditService.UNKNOWN;
+                            : null;
 
             PermissionContext permissionContext =
                     PermissionContext.builder().withEmailAddress(emailAddress).build();
@@ -189,7 +190,6 @@ public class CheckUserExistsHandler extends BaseFrontendHandler<CheckUserExistsR
 
             AuthSessionItem authSession = userContext.authSessionItem();
 
-            String internalCommonSubjectIdToBeUpdatedInSession;
             if (userExists) {
                 var userProfile = maybeUserProfile.get();
                 auditableEvent = FrontendAuditableEvent.AUTH_CHECK_USER_KNOWN_EMAIL;
@@ -200,11 +200,13 @@ public class CheckUserExistsHandler extends BaseFrontendHandler<CheckUserExistsR
                                         authenticationService)
                                 .getValue();
 
-                internalCommonSubjectIdToBeUpdatedInSession = internalCommonSubjectId;
                 var userCredentials =
                         authenticationService.getUserCredentialsFromEmail(emailAddress);
                 userMfaDetail = getUserMFADetail(userCredentials, userProfile);
-                auditContext = auditContext.withSubjectId(internalCommonSubjectId);
+                auditContext =
+                        auditContext.withSubjectId(
+                                Objects.requireNonNullElse(
+                                        internalCommonSubjectId, AuditService.UNKNOWN));
 
                 needsForcedMFAResetAfterMFACheck =
                         configurationService.isForcedMFAResetAfterMFACheckEnabled()
@@ -222,7 +224,6 @@ public class CheckUserExistsHandler extends BaseFrontendHandler<CheckUserExistsR
                                         .map(Object::toString)
                                         .orElse(AuditService.UNKNOWN)));
             } else {
-                internalCommonSubjectIdToBeUpdatedInSession = null;
                 auditableEvent = FrontendAuditableEvent.AUTH_CHECK_USER_NO_ACCOUNT_WITH_EMAIL;
             }
 
@@ -246,6 +247,7 @@ public class CheckUserExistsHandler extends BaseFrontendHandler<CheckUserExistsR
                     new CheckUserExistsResponse(
                             emailAddress,
                             userExists,
+                            internalCommonSubjectId,
                             userMfaDetail.mfaMethodType(),
                             getLastDigitsOfPhoneNumber(userMfaDetail),
                             lockoutInformation,
@@ -256,7 +258,7 @@ public class CheckUserExistsHandler extends BaseFrontendHandler<CheckUserExistsR
             authSessionService.updateSessionAttribute(
                     sessionId,
                     AuthSessionItem.ATTRIBUTE_INTERNAL_COMMON_SUBJECT_ID,
-                    internalCommonSubjectIdToBeUpdatedInSession);
+                    internalCommonSubjectId);
 
             String existingSessionEmail = userContext.authSessionItem().getEmailAddress();
             updateEmailAndResetReverificationInformationIfRequired(
