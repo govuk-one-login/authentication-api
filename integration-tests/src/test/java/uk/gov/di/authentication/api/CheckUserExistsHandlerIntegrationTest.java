@@ -3,6 +3,7 @@ package uk.gov.di.authentication.api;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
 import com.nimbusds.oauth2.sdk.id.ClientID;
+import com.nimbusds.oauth2.sdk.id.Subject;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +26,7 @@ import uk.gov.di.authentication.shared.entity.JourneyType;
 import uk.gov.di.authentication.shared.entity.PriorityIdentifier;
 import uk.gov.di.authentication.shared.entity.mfa.MFAMethod;
 import uk.gov.di.authentication.shared.entity.mfa.MFAMethodType;
+import uk.gov.di.authentication.shared.helpers.ClientSubjectHelper;
 import uk.gov.di.authentication.shared.helpers.IdGenerator;
 import uk.gov.di.authentication.shared.serialization.Json.JsonException;
 import uk.gov.di.authentication.shared.services.CodeStorageService;
@@ -69,7 +71,9 @@ class CheckUserExistsHandlerIntegrationTest extends ApiGatewayHandlerIntegration
     private static final KmsKeyExtension authToAccountDataSigningKey =
             new KmsKeyExtension("auth-to-account-data-signing-key", KeyUsageType.SIGN_VERIFY);
 
+    private static final Subject SUBJECT = new Subject();
     private static final ClientID CLIENT_ID = new ClientID("test-client");
+    private static final String INTERNAL_SECTOR_HOST = "test.account.gov.uk";
     private static final String SECTOR_IDENTIFIER_HOST = "test.com";
     private static final String TEST_EMAIL_1 = "joe.bloggs+1@digital.cabinet-office.gov.uk";
     private static final String TEST_EMAIL_2 = "joe.bloggs+2@digital.cabinet-office.gov.uk";
@@ -96,7 +100,12 @@ class CheckUserExistsHandlerIntegrationTest extends ApiGatewayHandlerIntegration
         void userCanCheckIfTheirAccountExistsWithMfaConfigured(MFAMethodType mfaMethodType)
                 throws JsonException {
             var sessionId = setupUserAndSession(TEST_EMAIL_1, mfaMethodType);
+            var salt =
+                    userStore.addSalt(TEST_EMAIL_1); // returns the salt already stored in the setup
             var clientSessionId = IdGenerator.generate();
+            var expectedInternalCommonSubjectId =
+                    ClientSubjectHelper.calculatePairwiseIdentifier(
+                            SUBJECT.getValue(), INTERNAL_SECTOR_HOST, salt);
 
             var request = new CheckUserExistsRequest(TEST_EMAIL_1);
             var response =
@@ -109,6 +118,9 @@ class CheckUserExistsHandlerIntegrationTest extends ApiGatewayHandlerIntegration
             CheckUserExistsResponse checkUserExistsResponse =
                     objectMapper.readValue(response.getBody(), CheckUserExistsResponse.class);
             assertThat(checkUserExistsResponse.email(), equalTo(TEST_EMAIL_1));
+            assertThat(
+                    checkUserExistsResponse.internalCommonSubjectId(),
+                    equalTo(expectedInternalCommonSubjectId));
             assertThat(checkUserExistsResponse.mfaMethodType(), equalTo(mfaMethodType));
             assertTrue(checkUserExistsResponse.doesUserExist());
             assertTrue(checkUserExistsResponse.shouldSuppressPasskeyRegistrationPrompt());
@@ -127,7 +139,12 @@ class CheckUserExistsHandlerIntegrationTest extends ApiGatewayHandlerIntegration
         @DisplayName("User can check account status when MFA is temporarily locked")
         void userCanCheckAccountStatusWhenMfaIsTemporarilyLocked() throws JsonException {
             var sessionId = setupUserAndSession(TEST_EMAIL_1, MFAMethodType.AUTH_APP);
+            var salt =
+                    userStore.addSalt(TEST_EMAIL_1); // returns the salt already stored in the setup
             var clientSessionId = IdGenerator.generate();
+            var expectedInternalCommonSubjectId =
+                    ClientSubjectHelper.calculatePairwiseIdentifier(
+                            SUBJECT.getValue(), INTERNAL_SECTOR_HOST, salt);
 
             var codeRequestType =
                     CodeRequestType.getCodeRequestType(MFAMethodType.AUTH_APP, JourneyType.SIGN_IN);
@@ -145,6 +162,9 @@ class CheckUserExistsHandlerIntegrationTest extends ApiGatewayHandlerIntegration
             CheckUserExistsResponse checkUserExistsResponse =
                     objectMapper.readValue(response.getBody(), CheckUserExistsResponse.class);
             assertThat(checkUserExistsResponse.email(), equalTo(TEST_EMAIL_1));
+            assertThat(
+                    checkUserExistsResponse.internalCommonSubjectId(),
+                    equalTo(expectedInternalCommonSubjectId));
             assertThat(checkUserExistsResponse.mfaMethodType(), equalTo(MFAMethodType.AUTH_APP));
             assertTrue(checkUserExistsResponse.doesUserExist());
 
@@ -176,6 +196,7 @@ class CheckUserExistsHandlerIntegrationTest extends ApiGatewayHandlerIntegration
             CheckUserExistsResponse checkUserExistsResponse =
                     objectMapper.readValue(response.getBody(), CheckUserExistsResponse.class);
             assertThat(checkUserExistsResponse.email(), equalTo(TEST_EMAIL_2));
+            assertNull(checkUserExistsResponse.internalCommonSubjectId());
             assertThat(checkUserExistsResponse.mfaMethodType(), equalTo(MFAMethodType.NONE));
             assertFalse(checkUserExistsResponse.doesUserExist());
             assertNull(checkUserExistsResponse.phoneNumberLastThree());
@@ -688,8 +709,7 @@ class CheckUserExistsHandlerIntegrationTest extends ApiGatewayHandlerIntegration
         authSessionStore.addSession(sessionId);
         authSessionStore.addClientIdToSession(sessionId, CLIENT_ID.getValue());
 
-        userStore.signUp(emailAddress, TEST_PASSWORD);
-        userStore.addSalt(emailAddress);
+        userStore.signUp(emailAddress, TEST_PASSWORD, SUBJECT);
 
         if (MFAMethodType.SMS == mfaMethodType) {
             userStore.addMfaMethod(emailAddress, mfaMethodType, false, true, TEST_CREDENTIAL);
