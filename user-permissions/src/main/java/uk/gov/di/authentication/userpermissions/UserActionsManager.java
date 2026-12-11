@@ -124,8 +124,26 @@ public class UserActionsManager {
                         .incrementCodeRequestCount(notificationType, journeyType);
         getAuthSessionService().updateSession(updatedSession);
 
-        if (updatedSession.getCodeRequestCount(notificationType, journeyType)
-                >= configurationService.getCodeMaxRetries()) {
+        var authSessionEmailCodeRequestCount =
+                updatedSession.getCodeRequestCount(notificationType, journeyType);
+
+        incrementCodeRequestCountInAuthenticationAttempts(
+                permissionContext, journeyType, CountType.REQUEST_EMAIL_CODE);
+        var authenticationAttemptsEmailCodeRequestCount =
+                getCodeRequestCountFromAuthenticationAttempts(
+                        permissionContext, journeyType, CountType.REQUEST_EMAIL_CODE);
+
+        if (authenticationAttemptsEmailCodeRequestCount.isPresent()) {
+            LOG.info(
+                    "Email Code request count consistency: journey type: {}, auth session count: {}, authentication attempts count: {}, match: {}",
+                    journeyType,
+                    authSessionEmailCodeRequestCount,
+                    authenticationAttemptsEmailCodeRequestCount.get(),
+                    authSessionEmailCodeRequestCount
+                            == authenticationAttemptsEmailCodeRequestCount.get());
+        }
+
+        if (authSessionEmailCodeRequestCount >= configurationService.getCodeMaxRetries()) {
             blockAndResetForEmail(
                     permissionContext.emailAddress(),
                     notificationType,
@@ -245,7 +263,7 @@ public class UserActionsManager {
 
         if (authenticationAttemptsCodeRequestCount.isPresent()) {
             LOG.info(
-                    "Code request count consistency: journey type: {}, auth session count: {}, authentication attempts count: {}, match: {}",
+                    "SMS Code request count consistency: journey type: {}, auth session count: {}, authentication attempts count: {}, match: {}",
                     journeyType,
                     authSessionCodeRequestCount,
                     authenticationAttemptsCodeRequestCount.get(),

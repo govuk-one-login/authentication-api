@@ -708,6 +708,7 @@ public class PermissionDecisionManager {
             case ENTER_MFA_CODE, ENTER_SMS_CODE, ENTER_AUTH_APP_CODE -> ForbiddenReason
                     .EXCEEDED_INCORRECT_MFA_OTP_SUBMISSION_LIMIT;
             case REQUEST_SMS_CODE -> ForbiddenReason.EXCEEDED_SEND_MFA_OTP_NOTIFICATION_LIMIT;
+            case REQUEST_EMAIL_CODE -> ForbiddenReason.EXCEEDED_SEND_EMAIL_OTP_NOTIFICATION_LIMIT;
         };
     }
 
