@@ -60,7 +60,7 @@ class AccountDeleteProxyHandlerIntegrationTest extends ApiGatewayHandlerIntegrat
             """
             {
               "clientId": "amc",
-              "reason": "USER_INITIATED"
+              "reason": "USER_INITIATED_SELF_SERVE"
             }
             """;
 
@@ -157,7 +157,7 @@ class AccountDeleteProxyHandlerIntegrationTest extends ApiGatewayHandlerIntegrat
         var expectedExtensions =
                 """
                 {
-                  "account_deletion_reason": "USER_INITIATED",
+                  "account_deletion_reason": "USER_INITIATED_SELF_SERVE",
                   "phone_number_country_code": "44"
                 }
                 """;
