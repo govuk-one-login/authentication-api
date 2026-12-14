@@ -650,7 +650,7 @@ Mappings:
       argon2MemoryInKibibytes: "32768"
       argon2Iterations: "2"
       argon2Parallelism: "1"
-      notifyApiKey: "{{resolve:secretsmanager:/deploy/integration/notify_api_key::::17b8f683-48f0-4349-9ec5-2a06b159f763}}"
+      notifyApiKey: "{{resolve:secretsmanager:/deploy/integration/notify_api_key::::b01b11b5-e174-496c-a118-1610406fbe4b}}"
       accountInterventionServiceUri: "{{resolve:secretsmanager:/deploy/integration/account_intervention_service_uri}}"
     production:
       accessTokenStoreTableEncryptionKey: arn:aws:kms:eu-west-2:172348255554:key/730472f0-c7ba-4bda-a411-08cdaa65fe8a
