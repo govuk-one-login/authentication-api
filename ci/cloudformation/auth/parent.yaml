@@ -538,7 +538,7 @@ Mappings:
       argon2Parallelism: "1"
       passwordRehashOnLoginEnabled: "false"
       relyingPartyId: build.account.gov.uk
-      notifyApiKey: "{{resolve:secretsmanager:/deploy/build/notify_api_key}}"
+      notifyApiKey: "{{resolve:secretsmanager:/deploy/build/notify_api_key::::e26360b3-493b-48d7-a4f8-eb4e40ae8653}}"
       passkeyPromptSuppressionInMinutes: 10080
     staging:
       accessTokenStoreTableEncryptionKey: arn:aws:kms:eu-west-2:758531536632:key/35cfcec1-e8f1-4ffc-950d-80e836c594ca
@@ -688,7 +688,7 @@ Mappings:
       argon2Parallelism: "1"
       passwordRehashOnLoginEnabled: "true"
       relyingPartyId: integration.account.gov.uk
-      notifyApiKey: "{{resolve:secretsmanager:/deploy/integration/notify_api_key}}"
+      notifyApiKey: "{{resolve:secretsmanager:/deploy/integration/notify_api_key::::17b8f683-48f0-4349-9ec5-2a06b159f763}}"
       passkeyPromptSuppressionInMinutes: 10080
     production:
       accessTokenStoreTableEncryptionKey: arn:aws:kms:eu-west-2:172348255554:key/730472f0-c7ba-4bda-a411-08cdaa65fe8a
