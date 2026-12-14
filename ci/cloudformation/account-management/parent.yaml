@@ -291,6 +291,7 @@ Conditions:
       !Equals [!Ref Environment, "dev"],
       !Equals [!Ref Environment, "build"],
       !Equals [!Ref Environment, "staging"],
+      !Equals [!Ref Environment, "integration"],
     ]
 
   AddAccountComponentsVpcEndpointId:
@@ -651,7 +652,7 @@ Mappings:
       argon2Iterations: "2"
       argon2Parallelism: "1"
       notifyApiKey: "{{resolve:secretsmanager:/deploy/integration/notify_api_key::::b01b11b5-e174-496c-a118-1610406fbe4b}}"
-      accountInterventionServiceUri: "{{resolve:secretsmanager:/deploy/integration/account_intervention_service_uri}}"
+      accountInterventionServiceUri: "{{resolve:secretsmanager:/deploy/integration/account_intervention_service_uri::::4d70ba91-ab22-4aa7-88af-3c86ca4423f2}}"
     production:
       accessTokenStoreTableEncryptionKey: arn:aws:kms:eu-west-2:172348255554:key/730472f0-c7ba-4bda-a411-08cdaa65fe8a
       accountModifiersTableEncryptionKey: arn:aws:kms:eu-west-2:172348255554:key/075774c2-b836-452f-9684-dcd742146f81
