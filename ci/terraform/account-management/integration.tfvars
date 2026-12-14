@@ -30,3 +30,7 @@ home_vpc_endpoint_id = ["vpce-0e594accb3d775457", "vpce-00865f4c00dcdbb83"]
 # CIDR blocks
 new_auth_privatesub_cidr_blocks   = ["10.6.10.0/23", "10.6.12.0/23", "10.6.14.0/23"]
 new_auth_protectedsub_cidr_blocks = ["10.6.4.0/23", "10.6.6.0/23", "10.6.8.0/23"]
+
+# CIDR blocks Spoke Vpc
+new_auth_spoke_privatesub_cidr_blocks   = ["10.1.198.0/23", "10.1.200.0/23", "10.1.202.0/23"]
+new_auth_spoke_protectedsub_cidr_blocks = ["10.1.204.0/23", "10.1.206.0/23", "10.1.208.0/23"]
