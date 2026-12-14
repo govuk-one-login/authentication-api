@@ -85,6 +85,7 @@ import static uk.gov.di.authentication.frontendapi.domain.FrontendAuditableEvent
 import static uk.gov.di.authentication.frontendapi.domain.FrontendAuditableEvent.AUTH_PHONE_CODE_SENT;
 import static uk.gov.di.authentication.frontendapi.domain.FrontendAuditableEvent.AUTH_PHONE_INVALID_CODE_REQUEST;
 import static uk.gov.di.authentication.frontendapi.helpers.ApiGatewayProxyRequestHelper.apiRequestEventWithHeadersAndBody;
+import static uk.gov.di.authentication.shared.domain.CloudwatchMetrics.LOCKED_FOR_SENDING_TOO_MANY_SMS_CODES;
 import static uk.gov.di.authentication.shared.domain.CloudwatchMetrics.USER_SUBMITTED_CREDENTIAL;
 import static uk.gov.di.authentication.shared.domain.RequestHeaders.CLIENT_SESSION_ID_HEADER;
 import static uk.gov.di.authentication.shared.domain.RequestHeaders.SESSION_ID_HEADER;
@@ -547,6 +548,8 @@ class SendNotificationHandlerTest {
                                                 map.containsKey("Environment")
                                                         && map.containsKey("JourneyType")
                                                         && map.containsKey("CredentialType"))));
+                verify(cloudwatchMetricsService, never())
+                        .incrementCounter(eq(LOCKED_FOR_SENDING_TOO_MANY_SMS_CODES), anyMap());
             }
         }
 
@@ -1085,6 +1088,7 @@ class SendNotificationHandlerTest {
 
                 assertThat(result, hasStatus(500));
                 verifyNoInteractions(emailSqsClient);
+                verifyNoInteractions(cloudwatchMetricsService);
             }
 
             @Test
@@ -1107,6 +1111,7 @@ class SendNotificationHandlerTest {
 
                 assertThat(result, hasStatus(500));
                 verifyNoInteractions(emailSqsClient);
+                verifyNoInteractions(cloudwatchMetricsService);
             }
 
             @Test
@@ -1139,6 +1144,7 @@ class SendNotificationHandlerTest {
                 verifyNoInteractions(emailSqsClient);
                 verify(auditService)
                         .submitAuditEvent(AUTH_EMAIL_INVALID_CODE_REQUEST, auditContext);
+                verifyNoInteractions(cloudwatchMetricsService);
             }
 
             @Test
@@ -1179,6 +1185,7 @@ class SendNotificationHandlerTest {
                 verify(auditService)
                         .submitAuditEvent(
                                 AUTH_ACCOUNT_RECOVERY_EMAIL_INVALID_CODE_REQUEST, auditContext);
+                verifyNoInteractions(cloudwatchMetricsService);
             }
 
             @Test
@@ -1218,6 +1225,13 @@ class SendNotificationHandlerTest {
                         .submitAuditEvent(
                                 AUTH_PHONE_INVALID_CODE_REQUEST,
                                 auditContext.withPhoneNumber(UK_MOBILE_NUMBER));
+                verify(cloudwatchMetricsService)
+                        .incrementCounter(
+                                LOCKED_FOR_SENDING_TOO_MANY_SMS_CODES,
+                                Map.ofEntries(
+                                        Map.entry("Environment", "unit-test"),
+                                        Map.entry("JourneyType", REGISTRATION.getValue()),
+                                        Map.entry("BlockedOnThisAttempt", "true")));
             }
 
             @Test
@@ -1247,6 +1261,7 @@ class SendNotificationHandlerTest {
                 verifyNoInteractions(emailSqsClient);
                 verify(auditService)
                         .submitAuditEvent(AUTH_EMAIL_INVALID_CODE_REQUEST, auditContext);
+                verifyNoInteractions(cloudwatchMetricsService);
             }
 
             @Test
@@ -1280,6 +1295,7 @@ class SendNotificationHandlerTest {
                 verify(auditService)
                         .submitAuditEvent(
                                 AUTH_ACCOUNT_RECOVERY_EMAIL_INVALID_CODE_REQUEST, auditContext);
+                verifyNoInteractions(cloudwatchMetricsService);
             }
 
             @Test
@@ -1315,6 +1331,13 @@ class SendNotificationHandlerTest {
                         .submitAuditEvent(
                                 AUTH_PHONE_INVALID_CODE_REQUEST,
                                 auditContext.withPhoneNumber(UK_MOBILE_NUMBER));
+                verify(cloudwatchMetricsService)
+                        .incrementCounter(
+                                LOCKED_FOR_SENDING_TOO_MANY_SMS_CODES,
+                                Map.ofEntries(
+                                        Map.entry("Environment", "unit-test"),
+                                        Map.entry("JourneyType", REGISTRATION.getValue()),
+                                        Map.entry("BlockedOnThisAttempt", "false")));
             }
 
             @Test
@@ -1344,6 +1367,7 @@ class SendNotificationHandlerTest {
                 verifyNoInteractions(emailSqsClient);
                 verify(auditService)
                         .submitAuditEvent(AUTH_EMAIL_INVALID_CODE_REQUEST, auditContext);
+                verifyNoInteractions(cloudwatchMetricsService);
             }
 
             @Test
@@ -1378,6 +1402,7 @@ class SendNotificationHandlerTest {
                 verify(auditService)
                         .submitAuditEvent(
                                 AUTH_ACCOUNT_RECOVERY_EMAIL_INVALID_CODE_REQUEST, auditContext);
+                verifyNoInteractions(cloudwatchMetricsService);
             }
 
             @Test
@@ -1412,6 +1437,7 @@ class SendNotificationHandlerTest {
                         auditContext.withPhoneNumber(CommonTestVariables.UK_MOBILE_NUMBER);
                 verify(auditService)
                         .submitAuditEvent(AUTH_PHONE_INVALID_CODE_REQUEST, expectedAuditContext);
+                verifyNoInteractions(cloudwatchMetricsService);
             }
 
             @Test
@@ -1439,6 +1465,7 @@ class SendNotificationHandlerTest {
                         result,
                         hasJsonBody(ErrorResponse.INDEFINITELY_BLOCKED_SENDING_INT_NUMBERS_SMS));
                 verifyNoInteractions(emailSqsClient);
+                verifyNoInteractions(cloudwatchMetricsService);
             }
         }
     }
