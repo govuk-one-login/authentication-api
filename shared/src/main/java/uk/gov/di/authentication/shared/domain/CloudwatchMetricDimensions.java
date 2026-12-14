@@ -35,7 +35,8 @@ public enum CloudwatchMetricDimensions {
     NEW_ITERATIONS("NewIterations"),
     NEW_PARALLELISM("NewParallelism"),
     GUARDRAIL_TYPE("GuardrailType"),
-    LOGIN_TYPE("LoginType");
+    LOGIN_TYPE("LoginType"),
+    LOCKED_ON_THIS_ATTEMPT("LockedOnThisAttempt");
 
     private String value;
 

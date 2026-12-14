@@ -385,7 +385,9 @@ public class MfaHandler extends BaseFrontendHandler<MfaRequest>
                             Map.entry(
                                     CloudwatchMetricDimensions.JOURNEY_TYPE.getValue(),
                                     journeyType.getValue()),
-                            Map.entry("BlockedOnThisAttempt", String.valueOf(afterActionRecorded)));
+                            Map.entry(
+                                    CloudwatchMetricDimensions.LOCKED_ON_THIS_ATTEMPT.getValue(),
+                                    String.valueOf(afterActionRecorded)));
             cloudwatchMetricsService.incrementCounter(
                     CloudwatchMetrics.LOCKED_FOR_SENDING_TOO_MANY_SMS_CODES, dimensions);
             var errorResponse =

@@ -1231,7 +1231,7 @@ class SendNotificationHandlerTest {
                                 Map.ofEntries(
                                         Map.entry("Environment", "unit-test"),
                                         Map.entry("JourneyType", REGISTRATION.getValue()),
-                                        Map.entry("BlockedOnThisAttempt", "true")));
+                                        Map.entry("LockedOnThisAttempt", "true")));
             }
 
             @Test
@@ -1337,7 +1337,7 @@ class SendNotificationHandlerTest {
                                 Map.ofEntries(
                                         Map.entry("Environment", "unit-test"),
                                         Map.entry("JourneyType", REGISTRATION.getValue()),
-                                        Map.entry("BlockedOnThisAttempt", "false")));
+                                        Map.entry("LockedOnThisAttempt", "false")));
             }
 
             @Test

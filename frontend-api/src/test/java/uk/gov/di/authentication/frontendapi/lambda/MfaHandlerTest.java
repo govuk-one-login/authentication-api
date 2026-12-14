@@ -631,7 +631,7 @@ class MfaHandlerTest {
                 Map.ofEntries(
                         Map.entry("Environment", ENVIRONMENT),
                         Map.entry("JourneyType", journeyType.name()),
-                        Map.entry("BlockedOnThisAttempt", "true"));
+                        Map.entry("LockedOnThisAttempt", "true"));
         verify(cloudwatchMetricsService)
                 .incrementCounter(LOCKED_FOR_SENDING_TOO_MANY_SMS_CODES, expectedDimensions);
     }
@@ -667,7 +667,7 @@ class MfaHandlerTest {
                 Map.ofEntries(
                         Map.entry("Environment", ENVIRONMENT),
                         Map.entry("JourneyType", journeyType.name()),
-                        Map.entry("BlockedOnThisAttempt", "false"));
+                        Map.entry("LockedOnThisAttempt", "false"));
         verify(cloudwatchMetricsService)
                 .incrementCounter(LOCKED_FOR_SENDING_TOO_MANY_SMS_CODES, expectedDimensions);
     }
@@ -705,7 +705,7 @@ class MfaHandlerTest {
                 Map.ofEntries(
                         Map.entry("Environment", ENVIRONMENT),
                         Map.entry("JourneyType", JourneyType.REAUTHENTICATION.name()),
-                        Map.entry("BlockedOnThisAttempt", "false"));
+                        Map.entry("LockedOnThisAttempt", "false"));
         verify(cloudwatchMetricsService)
                 .incrementCounter(LOCKED_FOR_SENDING_TOO_MANY_SMS_CODES, expectedDimensions);
     }
