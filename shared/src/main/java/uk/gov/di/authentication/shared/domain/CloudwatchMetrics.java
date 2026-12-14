@@ -49,7 +49,8 @@ public enum CloudwatchMetrics {
     AUTH_CODE_ISSUED("AuthCodeIssued"),
     ENHANCED_AUTH_CODE_BLOCKED("EnhancedAuthCodeBlocked"),
     GUARDRAIL_PREVENTED_INACTIVE_ACCOUNT_DELETION("GuardrailPreventedInactiveAccountDeletion"),
-    AUTH_CODE_PROTECTION_OVERRIDE("AuthCodeProtectionOverride");
+    AUTH_CODE_PROTECTION_OVERRIDE("AuthCodeProtectionOverride"),
+    LOCKED_FOR_SENDING_TOO_MANY_SMS_CODES("LockedForSendingTooManySmsCodes");
 
     private String value;
 

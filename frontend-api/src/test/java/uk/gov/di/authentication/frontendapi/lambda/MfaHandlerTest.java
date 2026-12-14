@@ -28,6 +28,7 @@ import uk.gov.di.authentication.shared.services.AuditService;
 import uk.gov.di.authentication.shared.services.AuthSessionService;
 import uk.gov.di.authentication.shared.services.AuthenticationService;
 import uk.gov.di.authentication.shared.services.AwsSqsClient;
+import uk.gov.di.authentication.shared.services.CloudwatchMetricsService;
 import uk.gov.di.authentication.shared.services.CodeGeneratorService;
 import uk.gov.di.authentication.shared.services.CodeStorageService;
 import uk.gov.di.authentication.shared.services.ConfigurationService;
@@ -43,8 +44,8 @@ import uk.gov.di.authentication.userpermissions.entity.DecisionError;
 import uk.gov.di.authentication.userpermissions.entity.ForbiddenReason;
 
 import java.time.Instant;
-import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -65,6 +66,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static uk.gov.di.authentication.frontendapi.helpers.ApiGatewayProxyRequestHelper.apiRequestEventWithHeadersAndBody;
 import static uk.gov.di.authentication.shared.domain.AuditableEvent.AUDIT_EVENT_EXTENSIONS_MFA_METHOD;
+import static uk.gov.di.authentication.shared.domain.CloudwatchMetrics.LOCKED_FOR_SENDING_TOO_MANY_SMS_CODES;
 import static uk.gov.di.authentication.shared.entity.ErrorResponse.BLOCKED_FOR_SENDING_MFA_OTPS;
 import static uk.gov.di.authentication.shared.entity.ErrorResponse.INDEFINITELY_BLOCKED_SENDING_INT_NUMBERS_SMS;
 import static uk.gov.di.authentication.shared.entity.ErrorResponse.PHONE_NUMBER_NOT_REGISTERED;
@@ -72,7 +74,6 @@ import static uk.gov.di.authentication.shared.entity.ErrorResponse.TOO_MANY_INVA
 import static uk.gov.di.authentication.shared.entity.ErrorResponse.TOO_MANY_MFA_OTPS_SENT;
 import static uk.gov.di.authentication.shared.entity.NotificationType.MFA_SMS;
 import static uk.gov.di.authentication.shared.entity.NotificationType.VERIFY_PHONE_NUMBER;
-import static uk.gov.di.authentication.shared.helpers.TxmaAuditHelper.TXMA_AUDIT_ENCODED_HEADER;
 import static uk.gov.di.authentication.shared.services.AuditService.MetadataPair.pair;
 import static uk.gov.di.authentication.shared.services.CodeStorageService.CODE_REQUEST_BLOCKED_KEY_PREFIX;
 import static uk.gov.di.authentication.sharedtest.helper.CommonTestVariables.CLIENT_SESSION_ID;
@@ -91,6 +92,7 @@ import static uk.gov.di.authentication.sharedtest.matchers.JsonArgumentMatcher.p
 
 class MfaHandlerTest {
 
+    private static final String ENVIRONMENT = "test";
     private MfaHandler handler;
     private static final String CODE = "123456";
     private static final long CODE_EXPIRY_TIME = 900;
@@ -110,6 +112,8 @@ class MfaHandlerTest {
     private final PermissionDecisionManager permissionDecisionManager =
             mock(PermissionDecisionManager.class);
     private final UserActionsManager userActionsManager = mock(UserActionsManager.class);
+    private final CloudwatchMetricsService cloudwatchMetricsService =
+            mock(CloudwatchMetricsService.class);
     private static final int MAX_CODE_RETRIES = 6;
     private static final Json objectMapper = SerializationService.getInstance();
     private static final MFAMethod backupAuthAppMethod =
@@ -189,6 +193,7 @@ class MfaHandlerTest {
         when(configurationService.getCodeMaxRetries()).thenReturn(MAX_CODE_RETRIES);
         when(codeGeneratorService.sixDigitCode()).thenReturn(CODE);
         when(authenticationService.getPhoneNumber(EMAIL)).thenReturn(Optional.of(UK_MOBILE_NUMBER));
+        when(configurationService.getEnvironment()).thenReturn(ENVIRONMENT);
 
         when(mfaMethodsService.getMfaMethods(EMAIL))
                 .thenReturn(
@@ -220,7 +225,8 @@ class MfaHandlerTest {
                         mfaMethodsService,
                         testUserHelper,
                         permissionDecisionManager,
-                        userActionsManager);
+                        userActionsManager,
+                        cloudwatchMetricsService);
     }
 
     @Test
@@ -251,6 +257,7 @@ class MfaHandlerTest {
                         pair(
                                 AUDIT_EVENT_EXTENSIONS_MFA_METHOD,
                                 PriorityIdentifier.DEFAULT.name().toLowerCase()));
+        verifyNoInteractions(cloudwatchMetricsService);
     }
 
     @Test
@@ -296,6 +303,7 @@ class MfaHandlerTest {
                         pair("journey-type", JourneyType.SIGN_IN),
                         pair("mfa-type", NotificationType.MFA_SMS.getMfaMethodType().getValue()),
                         pair("mfa-method", PriorityIdentifier.DEFAULT.name().toLowerCase()));
+        verifyNoInteractions(cloudwatchMetricsService);
     }
 
     @Test
@@ -320,6 +328,7 @@ class MfaHandlerTest {
                         pair("journey-type", JourneyType.SIGN_IN),
                         pair("mfa-type", NotificationType.MFA_SMS.getMfaMethodType().getValue()),
                         pair("mfa-method", PriorityIdentifier.BACKUP.name().toLowerCase()));
+        verifyNoInteractions(cloudwatchMetricsService);
     }
 
     @Test
@@ -388,6 +397,7 @@ class MfaHandlerTest {
                         AUDIT_CONTEXT.withPhoneNumber(AuditService.UNKNOWN),
                         pair("journey-type", JourneyType.SIGN_IN),
                         pair("mfa-type", NotificationType.MFA_SMS.getMfaMethodType().getValue()));
+        verifyNoInteractions(cloudwatchMetricsService);
     }
 
     @Test
@@ -452,6 +462,7 @@ class MfaHandlerTest {
                         pair("journey-type", JourneyType.SIGN_IN),
                         pair("mfa-type", NotificationType.MFA_SMS.getMfaMethodType().getValue()),
                         pair("mfa-method", PriorityIdentifier.DEFAULT.name().toLowerCase()));
+        verifyNoInteractions(cloudwatchMetricsService);
     }
 
     @Test
@@ -469,6 +480,7 @@ class MfaHandlerTest {
         assertThat(result, hasStatus(400));
 
         verifyNoInteractions(auditService);
+        verifyNoInteractions(cloudwatchMetricsService);
     }
 
     @Test
@@ -608,6 +620,7 @@ class MfaHandlerTest {
         APIGatewayProxyResponseEvent result = handler.handleRequest(event, context);
 
         assertEquals(204, result.getStatusCode());
+        verifyNoInteractions(cloudwatchMetricsService);
     }
 
     @ParameterizedTest
@@ -638,6 +651,13 @@ class MfaHandlerTest {
                         AUDIT_CONTEXT.withPhoneNumber(UK_MOBILE_NUMBER),
                         pair("journey-type", journeyType),
                         pair("mfa-type", MFAMethodType.SMS.getValue()));
+        var expectedDimensions =
+                Map.ofEntries(
+                        Map.entry("Environment", ENVIRONMENT),
+                        Map.entry("JourneyType", journeyType.name()),
+                        Map.entry("BlockedOnThisAttempt", "true"));
+        verify(cloudwatchMetricsService)
+                .incrementCounter(LOCKED_FOR_SENDING_TOO_MANY_SMS_CODES, expectedDimensions);
     }
 
     @ParameterizedTest
@@ -667,6 +687,13 @@ class MfaHandlerTest {
                         AUDIT_CONTEXT.withPhoneNumber(AuditService.UNKNOWN),
                         pair("journey-type", journeyType),
                         pair("mfa-type", MFAMethodType.SMS.getValue()));
+        var expectedDimensions =
+                Map.ofEntries(
+                        Map.entry("Environment", ENVIRONMENT),
+                        Map.entry("JourneyType", journeyType.name()),
+                        Map.entry("BlockedOnThisAttempt", "false"));
+        verify(cloudwatchMetricsService)
+                .incrementCounter(LOCKED_FOR_SENDING_TOO_MANY_SMS_CODES, expectedDimensions);
     }
 
     @Test
@@ -698,6 +725,13 @@ class MfaHandlerTest {
                         eq(FrontendAuditableEvent.AUTH_MFA_INVALID_CODE_REQUEST),
                         any(AuditContext.class),
                         any(AuditService.MetadataPair[].class));
+        var expectedDimensions =
+                Map.ofEntries(
+                        Map.entry("Environment", ENVIRONMENT),
+                        Map.entry("JourneyType", JourneyType.REAUTHENTICATION.name()),
+                        Map.entry("BlockedOnThisAttempt", "false"));
+        verify(cloudwatchMetricsService)
+                .incrementCounter(LOCKED_FOR_SENDING_TOO_MANY_SMS_CODES, expectedDimensions);
     }
 
     @ParameterizedTest
@@ -727,6 +761,7 @@ class MfaHandlerTest {
                         AUDIT_CONTEXT.withPhoneNumber(AuditService.UNKNOWN),
                         pair("journey-type", journeyType),
                         pair("mfa-type", MFAMethodType.SMS.getValue()));
+        verifyNoInteractions(cloudwatchMetricsService);
     }
 
     @Test
@@ -757,6 +792,7 @@ class MfaHandlerTest {
                         pair("journey-type", JourneyType.SIGN_IN),
                         pair("mfa-type", NotificationType.MFA_SMS.getMfaMethodType().getValue()),
                         pair("mfa-method", PriorityIdentifier.DEFAULT.name().toLowerCase()));
+        verifyNoInteractions(cloudwatchMetricsService);
     }
 
     @Test
@@ -830,6 +866,7 @@ class MfaHandlerTest {
 
         assertThat(result, hasStatus(500));
         verify(sqsClient, never()).send(any());
+        verifyNoInteractions(cloudwatchMetricsService);
     }
 
     @Test
@@ -846,6 +883,7 @@ class MfaHandlerTest {
 
         assertThat(result, hasStatus(500));
         verify(sqsClient, never()).send(any());
+        verifyNoInteractions(cloudwatchMetricsService);
     }
 
     @Test
@@ -871,6 +909,7 @@ class MfaHandlerTest {
         assertThat(result, hasStatus(500));
         assertThat(result, hasJsonBody(ErrorResponse.INTERNAL_SERVER_ERROR));
         verify(sqsClient, never()).send(any());
+        verifyNoInteractions(cloudwatchMetricsService);
     }
 
     @ParameterizedTest
@@ -899,6 +938,7 @@ class MfaHandlerTest {
         assertThat(result, hasJsonBody(INDEFINITELY_BLOCKED_SENDING_INT_NUMBERS_SMS));
         verify(sqsClient, never()).send(any());
         verify(codeStorageService, never()).saveOtpCode(any(), any(), anyLong(), any());
+        verifyNoInteractions(cloudwatchMetricsService);
     }
 
     @ParameterizedTest
