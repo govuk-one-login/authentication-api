@@ -180,6 +180,11 @@ ext {
             '[2.25.4,3.0.0)',
             'CVE-2026-34480 is fixed in 2.25.4 and higher'
         ],
+        [
+            'org.json:json',
+            '[20260719,)',
+            'CVE-2026-59171 is fixed in org.json:json:20260719 and higher'
+        ],
     ]
 }
 
