@@ -533,7 +533,7 @@ Mappings:
       lastSignedInBackfillMaxItemsPerSegment: "2000"
       lastSignedInBackfillPauseBetweenInvocationsMs: "60000"
       lastSignedInBackfillMaxInvocations: "150"
-      notifyApiKey: "{{resolve:secretsmanager:/deploy/integration/notify_api_key}}"
+      notifyApiKey: "{{resolve:secretsmanager:/deploy/integration/notify_api_key::::17b8f683-48f0-4349-9ec5-2a06b159f763}}"
 
     production:
       userProfileTableEncryptionKey: arn:aws:kms:eu-west-2:172348255554:key/365c4de5-6a6d-43db-8569-eca00e889177
