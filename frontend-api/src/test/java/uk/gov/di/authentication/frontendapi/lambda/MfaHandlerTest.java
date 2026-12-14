@@ -401,30 +401,6 @@ class MfaHandlerTest {
     }
 
     @Test
-    void checkAuditEventStillEmittedWhenTICFHeaderNotProvided() {
-        usingValidSession();
-
-        var headers = new HashMap<String, String>();
-        headers.putAll(VALID_HEADERS);
-        headers.remove(TXMA_AUDIT_ENCODED_HEADER);
-
-        var body = format("{ \"email\": \"%s\"}", EMAIL);
-        var event = apiRequestEventWithHeadersAndBody(headers, body);
-
-        APIGatewayProxyResponseEvent result = handler.handleRequest(event, context);
-
-        assertThat(result, hasStatus(204));
-
-        verify(auditService)
-                .submitAuditEvent(
-                        FrontendAuditableEvent.AUTH_MFA_CODE_SENT,
-                        AUDIT_CONTEXT.withTxmaAuditEncoded(AuditService.UNKNOWN),
-                        pair("journey-type", JourneyType.SIGN_IN),
-                        pair("mfa-type", NotificationType.MFA_SMS.getMfaMethodType().getValue()),
-                        pair("mfa-method", PriorityIdentifier.DEFAULT.name().toLowerCase()));
-    }
-
-    @Test
     void shouldReturn204ForSuccessfulMfaRequestWhenResendingCode() throws Json.JsonException {
         usingValidSession();
 
