@@ -49,7 +49,11 @@ Resources:
       LoggingConfig:
         LogGroup: !Ref PasskeysDeleteProxyFunctionLogGroup
       Policies:
-        - !Ref LambdaBasicExecutionPolicy
+        - !If [
+            SwitchToSpokeVpc,
+            !Ref LambdaBasicExecutionPolicySpokeVpc,
+            !Ref LambdaBasicExecutionPolicy,
+          ]
         - !Ref DynamoUserReadAccessPolicy
         - !Ref UserProfileTableKmsPolicy
         - !Ref AuthInternalApiTxMAAuditQueueAccessPolicy

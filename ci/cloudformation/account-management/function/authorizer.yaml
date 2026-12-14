@@ -49,7 +49,11 @@ Resources:
       LoggingConfig:
         LogGroup: !Ref AuthorizerFunctionLogGroup
       Policies:
-        - !Ref LambdaBasicExecutionPolicy
+        - !If [
+            SwitchToSpokeVpc,
+            !Ref LambdaBasicExecutionPolicySpokeVpc,
+            !Ref LambdaBasicExecutionPolicy,
+          ]
         - !Ref DynamoClientRegistryReadAccessPolicy
         - !Ref AuditSigningKeyLambdaKmsSigningPolicy
         - !Ref AuditEventsSnsPolicy

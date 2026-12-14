@@ -42,7 +42,11 @@ Resources:
       LoggingConfig:
         LogGroup: !Ref MfaMethodUpdateFunctionLogGroup
       Policies:
-        - !Ref LambdaBasicExecutionPolicy
+        - !If [
+            SwitchToSpokeVpc,
+            !Ref LambdaBasicExecutionPolicySpokeVpc,
+            !Ref LambdaBasicExecutionPolicy,
+          ]
         - !Ref AuditSigningKeyLambdaKmsSigningPolicy
         - !Ref DynamoAuthSessionStoreReadAccessPolicy
         - !Ref DynamoClientRegistryReadAccessPolicy

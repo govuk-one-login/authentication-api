@@ -46,7 +46,11 @@ Resources:
       LoggingConfig:
         LogGroup: !Ref UpdatePhoneNumberFunctionLogGroup
       Policies:
-        - !Ref LambdaBasicExecutionPolicy
+        - !If [
+            SwitchToSpokeVpc,
+            !Ref LambdaBasicExecutionPolicySpokeVpc,
+            !Ref LambdaBasicExecutionPolicy,
+          ]
         - !Ref AuditSigningKeyLambdaKmsSigningPolicy
         - !Ref DynamoUserReadWriteAccessPolicy
         - !Ref DynamoAuthSessionStoreReadAccessPolicy

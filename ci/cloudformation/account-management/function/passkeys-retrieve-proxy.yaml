@@ -32,7 +32,11 @@ Resources:
       LoggingConfig:
         LogGroup: !Ref PasskeysRetrieveProxyFunctionLogGroup
       Policies:
-        - !Ref LambdaBasicExecutionPolicy
+        - !If [
+            SwitchToSpokeVpc,
+            !Ref LambdaBasicExecutionPolicySpokeVpc,
+            !Ref LambdaBasicExecutionPolicy,
+          ]
       SnapStart:
         ApplyOn: PublishedVersions
       VpcConfig:
