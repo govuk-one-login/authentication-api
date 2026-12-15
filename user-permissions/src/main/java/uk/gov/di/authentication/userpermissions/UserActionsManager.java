@@ -2,6 +2,8 @@ package uk.gov.di.authentication.userpermissions;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions;
+import uk.gov.di.authentication.shared.domain.CloudwatchMetrics;
 import uk.gov.di.authentication.shared.entity.AuthSessionItem;
 import uk.gov.di.authentication.shared.entity.CodeRequestType;
 import uk.gov.di.authentication.shared.entity.CodeRequestType.SupportedCodeType;
@@ -13,6 +15,7 @@ import uk.gov.di.authentication.shared.entity.Result;
 import uk.gov.di.authentication.shared.helpers.NowHelper;
 import uk.gov.di.authentication.shared.services.AuthSessionService;
 import uk.gov.di.authentication.shared.services.AuthenticationAttemptsService;
+import uk.gov.di.authentication.shared.services.CloudwatchMetricsService;
 import uk.gov.di.authentication.shared.services.CodeStorageService;
 import uk.gov.di.authentication.shared.services.ConfigurationService;
 import uk.gov.di.authentication.userpermissions.entity.InMemoryLockoutStateHolder;
@@ -20,6 +23,7 @@ import uk.gov.di.authentication.userpermissions.entity.PermissionContext;
 import uk.gov.di.authentication.userpermissions.entity.TrackingError;
 
 import java.time.temporal.ChronoUnit;
+import java.util.Map;
 import java.util.Optional;
 
 import static uk.gov.di.authentication.shared.entity.NotificationType.RESET_PASSWORD_WITH_CODE;
@@ -35,6 +39,7 @@ public class UserActionsManager {
     private CodeStorageService codeStorageService;
     private AuthSessionService authSessionService;
     private AuthenticationAttemptsService authenticationAttemptsService;
+    private CloudwatchMetricsService cloudwatchMetricsService;
 
     public UserActionsManager(ConfigurationService configurationService) {
         this.configurationService = configurationService;
@@ -43,21 +48,25 @@ public class UserActionsManager {
     public UserActionsManager(
             ConfigurationService configurationService,
             CodeStorageService codeStorageService,
-            AuthSessionService authSessionService) {
+            AuthSessionService authSessionService,
+            CloudwatchMetricsService cloudwatchMetricsService) {
         this.configurationService = configurationService;
         this.codeStorageService = codeStorageService;
         this.authSessionService = authSessionService;
+        this.cloudwatchMetricsService = cloudwatchMetricsService;
     }
 
     public UserActionsManager(
             ConfigurationService configurationService,
             CodeStorageService codeStorageService,
             AuthSessionService authSessionService,
-            AuthenticationAttemptsService authenticationAttemptsService) {
+            AuthenticationAttemptsService authenticationAttemptsService,
+            CloudwatchMetricsService cloudwatchMetricsService) {
         this.configurationService = configurationService;
         this.codeStorageService = codeStorageService;
         this.authSessionService = authSessionService;
         this.authenticationAttemptsService = authenticationAttemptsService;
+        this.cloudwatchMetricsService = cloudwatchMetricsService;
     }
 
     public Result<TrackingError, Void> incorrectEmailAddressReceived(
@@ -271,6 +280,20 @@ public class UserActionsManager {
 
         var authSessionCodeRequestCount = updatedSession.getCodeRequestCount(codeRequestType);
 
+        if (authSessionCodeRequestCount > 1) {
+            var dimensions =
+                    Map.ofEntries(
+                            Map.entry(
+                                    CloudwatchMetricDimensions.ENVIRONMENT.getValue(),
+                                    configurationService.getEnvironment()),
+                            Map.entry(
+                                    CloudwatchMetricDimensions.JOURNEY_TYPE.getValue(),
+                                    journeyType.getValue()),
+                            Map.entry("SendCount", String.valueOf(authSessionCodeRequestCount)));
+            getCloudwatchMetricsService()
+                    .incrementCounter(CloudwatchMetrics.SMS_RESEND_REQUESTED, dimensions);
+        }
+
         incrementCodeRequestCountInAuthenticationAttempts(
                 permissionContext, journeyType, CountType.REQUEST_SMS_CODE);
         var authenticationAttemptsCodeRequestCount =
@@ -439,5 +462,12 @@ public class UserActionsManager {
             authSessionService = new AuthSessionService(configurationService);
         }
         return authSessionService;
+    }
+
+    private CloudwatchMetricsService getCloudwatchMetricsService() {
+        if (cloudwatchMetricsService == null) {
+            cloudwatchMetricsService = new CloudwatchMetricsService(configurationService);
+        }
+        return cloudwatchMetricsService;
     }
 }

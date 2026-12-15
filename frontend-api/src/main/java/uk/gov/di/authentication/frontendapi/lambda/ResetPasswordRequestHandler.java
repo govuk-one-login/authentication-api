@@ -27,6 +27,7 @@ import uk.gov.di.authentication.shared.services.AuditService;
 import uk.gov.di.authentication.shared.services.AuthSessionService;
 import uk.gov.di.authentication.shared.services.AuthenticationService;
 import uk.gov.di.authentication.shared.services.AwsSqsClient;
+import uk.gov.di.authentication.shared.services.CloudwatchMetricsService;
 import uk.gov.di.authentication.shared.services.CodeGeneratorService;
 import uk.gov.di.authentication.shared.services.CodeStorageService;
 import uk.gov.di.authentication.shared.services.ConfigurationService;
@@ -113,7 +114,10 @@ public class ResetPasswordRequestHandler extends BaseFrontendHandler<ResetPasswo
                 new PermissionDecisionManager(configurationService, codeStorageService);
         this.userActionsManager =
                 new UserActionsManager(
-                        configurationService, codeStorageService, authSessionService);
+                        configurationService,
+                        codeStorageService,
+                        authSessionService,
+                        new CloudwatchMetricsService(configurationService));
         this.testUserHelper = new TestUserHelper(configurationService);
     }
 
@@ -133,7 +137,10 @@ public class ResetPasswordRequestHandler extends BaseFrontendHandler<ResetPasswo
                 new PermissionDecisionManager(configurationService, codeStorageService);
         this.userActionsManager =
                 new UserActionsManager(
-                        configurationService, codeStorageService, authSessionService);
+                        configurationService,
+                        codeStorageService,
+                        authSessionService,
+                        new CloudwatchMetricsService(configurationService));
         this.testUserHelper = new TestUserHelper(configurationService);
     }
 

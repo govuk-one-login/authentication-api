@@ -93,7 +93,10 @@ public class CheckReAuthUserHandler extends BaseFrontendHandler<CheckReauthUserR
                 new CloudwatchMetricsService(),
                 authSessionService,
                 new UserActionsManager(
-                        configurationService, codeStorageService, authSessionService),
+                        configurationService,
+                        codeStorageService,
+                        authSessionService,
+                        new CloudwatchMetricsService(configurationService)),
                 new PermissionDecisionManager(configurationService, codeStorageService));
     }
 

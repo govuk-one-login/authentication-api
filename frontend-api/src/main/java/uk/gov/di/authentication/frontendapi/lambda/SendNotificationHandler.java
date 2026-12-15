@@ -12,6 +12,8 @@ import uk.gov.di.authentication.entity.PendingEmailCheckRequest;
 import uk.gov.di.authentication.frontendapi.entity.SendNotificationRequest;
 import uk.gov.di.authentication.frontendapi.errormapper.DecisionErrorHttpMapper;
 import uk.gov.di.authentication.shared.domain.AuditableEvent;
+import uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions;
+import uk.gov.di.authentication.shared.domain.CloudwatchMetrics;
 import uk.gov.di.authentication.shared.entity.ErrorResponse;
 import uk.gov.di.authentication.shared.entity.JourneyType;
 import uk.gov.di.authentication.shared.entity.NotificationType;
@@ -483,6 +485,22 @@ public class SendNotificationHandler extends BaseFrontendHandler<SendNotificatio
         if (isTemporarilyLockedOutOfSendingNotification) {
             auditService.submitAuditEvent(
                     getInvalidCodeAuditEventFromNotificationType(notificationType), auditContext);
+            if (notificationType.isForPhoneNumber()) {
+                var dimensions =
+                        Map.ofEntries(
+                                Map.entry(
+                                        CloudwatchMetricDimensions.ENVIRONMENT.getValue(),
+                                        configurationService.getEnvironment()),
+                                Map.entry(
+                                        CloudwatchMetricDimensions.JOURNEY_TYPE.getValue(),
+                                        journeyType.getValue()),
+                                Map.entry(
+                                        CloudwatchMetricDimensions.LOCKED_ON_THIS_ATTEMPT
+                                                .getValue(),
+                                        String.valueOf(afterActionRecorded)));
+                cloudwatchMetricsService.incrementCounter(
+                        CloudwatchMetrics.LOCKED_FOR_SENDING_TOO_MANY_SMS_CODES, dimensions);
+            }
             var errorResponse =
                     afterActionRecorded
                             ? getErrorResponseForCodeRequestLimitReached(notificationType)

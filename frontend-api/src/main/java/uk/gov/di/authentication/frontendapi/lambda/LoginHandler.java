@@ -138,7 +138,10 @@ public class LoginHandler extends BaseFrontendHandler<LoginRequest>
                 new PermissionDecisionManager(configurationService, codeStorageService);
         this.userActionsManager =
                 new UserActionsManager(
-                        configurationService, codeStorageService, this.authSessionService);
+                        configurationService,
+                        codeStorageService,
+                        this.authSessionService,
+                        cloudwatchMetricsService);
         this.testUserHelper = new TestUserHelper(configurationService);
     }
 
@@ -156,7 +159,10 @@ public class LoginHandler extends BaseFrontendHandler<LoginRequest>
                 new PermissionDecisionManager(configurationService, codeStorageService);
         this.userActionsManager =
                 new UserActionsManager(
-                        configurationService, codeStorageService, this.authSessionService);
+                        configurationService,
+                        codeStorageService,
+                        this.authSessionService,
+                        cloudwatchMetricsService);
         this.testUserHelper = new TestUserHelper(configurationService);
     }
 

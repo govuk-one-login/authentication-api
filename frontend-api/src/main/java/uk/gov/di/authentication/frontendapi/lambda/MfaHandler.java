@@ -11,6 +11,8 @@ import uk.gov.di.authentication.frontendapi.domain.FrontendAuditableEvent;
 import uk.gov.di.authentication.frontendapi.entity.MfaRequest;
 import uk.gov.di.authentication.frontendapi.errormapper.DecisionErrorHttpMapper;
 import uk.gov.di.authentication.shared.domain.AuditableEvent;
+import uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions;
+import uk.gov.di.authentication.shared.domain.CloudwatchMetrics;
 import uk.gov.di.authentication.shared.entity.AuthSessionItem;
 import uk.gov.di.authentication.shared.entity.CodeRequestType;
 import uk.gov.di.authentication.shared.entity.ErrorResponse;
@@ -31,6 +33,7 @@ import uk.gov.di.authentication.shared.services.AuditService;
 import uk.gov.di.authentication.shared.services.AuthSessionService;
 import uk.gov.di.authentication.shared.services.AuthenticationService;
 import uk.gov.di.authentication.shared.services.AwsSqsClient;
+import uk.gov.di.authentication.shared.services.CloudwatchMetricsService;
 import uk.gov.di.authentication.shared.services.CodeGeneratorService;
 import uk.gov.di.authentication.shared.services.CodeStorageService;
 import uk.gov.di.authentication.shared.services.ConfigurationService;
@@ -45,6 +48,7 @@ import uk.gov.di.authentication.userpermissions.entity.PermissionContext;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 import static uk.gov.di.audit.AuditContext.auditContextFromUserContext;
@@ -84,6 +88,7 @@ public class MfaHandler extends BaseFrontendHandler<MfaRequest>
     private final TestUserHelper testUserHelper;
     private final PermissionDecisionManager permissionDecisionManager;
     private final UserActionsManager userActionsManager;
+    private final CloudwatchMetricsService cloudwatchMetricsService;
 
     public MfaHandler(
             ConfigurationService configurationService,
@@ -96,7 +101,8 @@ public class MfaHandler extends BaseFrontendHandler<MfaRequest>
             MFAMethodsService mfaMethodsService,
             TestUserHelper testUserHelper,
             PermissionDecisionManager permissionDecisionManager,
-            UserActionsManager userActionsManager) {
+            UserActionsManager userActionsManager,
+            CloudwatchMetricsService cloudwatchMetricsService) {
         super(MfaRequest.class, configurationService, authenticationService, authSessionService);
         this.codeGeneratorService = codeGeneratorService;
         this.codeStorageService = codeStorageService;
@@ -106,6 +112,7 @@ public class MfaHandler extends BaseFrontendHandler<MfaRequest>
         this.testUserHelper = testUserHelper;
         this.permissionDecisionManager = permissionDecisionManager;
         this.userActionsManager = userActionsManager;
+        this.cloudwatchMetricsService = cloudwatchMetricsService;
     }
 
     public MfaHandler(
@@ -125,6 +132,7 @@ public class MfaHandler extends BaseFrontendHandler<MfaRequest>
         this.testUserHelper = new TestUserHelper(configurationService);
         this.permissionDecisionManager = new PermissionDecisionManager(configurationService);
         this.userActionsManager = new UserActionsManager(configurationService);
+        this.cloudwatchMetricsService = new CloudwatchMetricsService(configurationService);
     }
 
     public MfaHandler() {
@@ -141,6 +149,7 @@ public class MfaHandler extends BaseFrontendHandler<MfaRequest>
         this.testUserHelper = new TestUserHelper(configurationService);
         this.permissionDecisionManager = new PermissionDecisionManager(configurationService);
         this.userActionsManager = new UserActionsManager(configurationService);
+        this.cloudwatchMetricsService = new CloudwatchMetricsService(configurationService);
     }
 
     @Override
@@ -368,6 +377,19 @@ public class MfaHandler extends BaseFrontendHandler<MfaRequest>
                 || canSendSmsResult.getSuccess() instanceof Decision.TemporarilyLockedOut) {
             auditService.submitAuditEvent(
                     AUTH_MFA_INVALID_CODE_REQUEST, auditContext, metadataPairs);
+            var dimensions =
+                    Map.ofEntries(
+                            Map.entry(
+                                    CloudwatchMetricDimensions.ENVIRONMENT.getValue(),
+                                    configurationService.getEnvironment()),
+                            Map.entry(
+                                    CloudwatchMetricDimensions.JOURNEY_TYPE.getValue(),
+                                    journeyType.getValue()),
+                            Map.entry(
+                                    CloudwatchMetricDimensions.LOCKED_ON_THIS_ATTEMPT.getValue(),
+                                    String.valueOf(afterActionRecorded)));
+            cloudwatchMetricsService.incrementCounter(
+                    CloudwatchMetrics.LOCKED_FOR_SENDING_TOO_MANY_SMS_CODES, dimensions);
             var errorResponse =
                     afterActionRecorded ? TOO_MANY_MFA_OTPS_SENT : BLOCKED_FOR_SENDING_MFA_OTPS;
             return Optional.of(generateApiGatewayProxyErrorResponse(400, errorResponse));
