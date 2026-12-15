@@ -47,6 +47,7 @@ public enum CloudwatchMetrics {
     SELF_SERVE_ACCOUNT_DELETION_SUCCESSFUL("SelfServeAccountDeletionSuccessful"),
     SELF_SERVE_ACCOUNT_DELETION_FAILED("SelfServeAccountDeletionFailed"),
     PASSWORD_REHASH_COMPLETED("PasswordRehashCompleted"),
+    CORRECT_PASSWORD_ENTERED("CorrectPasswordEntered"),
     AUTH_CODE_ISSUED("AuthCodeIssued"),
     ENHANCED_AUTH_CODE_BLOCKED("EnhancedAuthCodeBlocked"),
     GUARDRAIL_PREVENTED_INACTIVE_ACCOUNT_DELETION("GuardrailPreventedInactiveAccountDeletion"),

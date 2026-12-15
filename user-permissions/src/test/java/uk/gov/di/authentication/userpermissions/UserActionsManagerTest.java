@@ -117,6 +117,10 @@ class UserActionsManagerTest {
             AuthSessionItem capturedSession = captor.getValue();
             assertTrue(capturedSession.getHasVerifiedWithPassword());
             assertTrue(result.isSuccess());
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.CORRECT_PASSWORD_ENTERED,
+                            Map.of("Environment", "test"));
         }
     }
 
