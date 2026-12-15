@@ -23,6 +23,7 @@ public enum CloudwatchMetrics {
     MFA_RESET_IPV_RESPONSE("MfaResetIpvResponse"),
     MFA_RESET_AUTHORISATION_ERROR("ReverifyAuthorisationError"),
     SMS_NOTIFICATION_SENT("SmsNotificationSent"),
+    SMS_RESEND_REQUESTED("SmsResendRequested"),
     EMAIL_NOTIFICATION_SENT("EmailNotificationSent"),
     SMS_NOTIFICATION_ERROR("SmsNotificationError"),
     EMAIL_NOTIFICATION_ERROR("EmailNotificationError"),

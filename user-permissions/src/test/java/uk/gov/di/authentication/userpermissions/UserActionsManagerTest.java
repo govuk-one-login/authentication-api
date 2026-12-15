@@ -7,6 +7,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
+import uk.gov.di.authentication.shared.domain.CloudwatchMetrics;
 import uk.gov.di.authentication.shared.entity.AuthSessionItem;
 import uk.gov.di.authentication.shared.entity.CodeRequestType;
 import uk.gov.di.authentication.shared.entity.CodeRequestType.SupportedCodeType;
@@ -16,6 +17,7 @@ import uk.gov.di.authentication.shared.entity.JourneyType;
 import uk.gov.di.authentication.shared.entity.NotificationType;
 import uk.gov.di.authentication.shared.services.AuthSessionService;
 import uk.gov.di.authentication.shared.services.AuthenticationAttemptsService;
+import uk.gov.di.authentication.shared.services.CloudwatchMetricsService;
 import uk.gov.di.authentication.shared.services.CodeStorageService;
 import uk.gov.di.authentication.shared.services.ConfigurationService;
 import uk.gov.di.authentication.userpermissions.entity.InMemoryLockoutStateHolder;
@@ -23,6 +25,7 @@ import uk.gov.di.authentication.userpermissions.entity.PermissionContext;
 import uk.gov.di.authentication.userpermissions.entity.TrackingError;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -38,6 +41,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static uk.gov.di.authentication.shared.entity.NotificationType.RESET_PASSWORD_WITH_CODE;
 import static uk.gov.di.authentication.shared.entity.NotificationType.VERIFY_CHANGE_HOW_GET_SECURITY_CODES;
@@ -51,10 +55,13 @@ class UserActionsManagerTest {
     private final ConfigurationService configurationService = mock(ConfigurationService.class);
     private final AuthenticationAttemptsService authenticationAttemptsService =
             mock(AuthenticationAttemptsService.class);
+    private final CloudwatchMetricsService cloudwatchMetricsService =
+            mock(CloudwatchMetricsService.class);
     private UserActionsManager userActionsManager;
 
     private static final String EMAIL = "test@example.com";
     private static final String SESSION_ID = "session-123";
+    private static final String ENV = "test";
     private final AuthSessionItem authSession =
             new AuthSessionItem().withSessionId(SESSION_ID).withEmailAddress(EMAIL);
     private final PermissionContext permissionContext =
@@ -70,9 +77,11 @@ class UserActionsManagerTest {
                         configurationService,
                         codeStorageService,
                         authSessionService,
-                        authenticationAttemptsService);
+                        authenticationAttemptsService,
+                        cloudwatchMetricsService);
         when(configurationService.getCodeMaxRetries()).thenReturn(6);
         when(configurationService.getLockoutDuration()).thenReturn(900L);
+        when(configurationService.getEnvironment()).thenReturn(ENV);
     }
 
     @Nested
@@ -456,6 +465,42 @@ class UserActionsManagerTest {
                 verify(codeStorageService, never())
                         .saveBlockedForEmail(anyString(), anyString(), anyLong());
                 assertTrue(result.isSuccess());
+            }
+
+            @ParameterizedTest
+            @MethodSource("journeyTypes")
+            void shouldEmitResendMetricWhenIsResendRequest(JourneyType journeyType) {
+                // setup session with a count already
+                var codeRequestType =
+                        CodeRequestType.getCodeRequestType(SupportedCodeType.MFA, journeyType);
+                authSession.incrementCodeRequestCount(codeRequestType);
+
+                var result =
+                        userActionsManager.sentSmsOtpNotification(journeyType, permissionContext);
+
+                assertTrue(result.isSuccess());
+
+                var expectedDimensions =
+                        Map.ofEntries(
+                                Map.entry("Environment", "test"),
+                                Map.entry("JourneyType", journeyType.getValue()),
+                                Map.entry("SendCount", "2"));
+                verify(cloudwatchMetricsService)
+                        .incrementCounter(
+                                CloudwatchMetrics.SMS_RESEND_REQUESTED, expectedDimensions);
+            }
+
+            @ParameterizedTest
+            @MethodSource("journeyTypes")
+            void shouldNotEmitResendMetricWhenIsInitialSendRequest(JourneyType journeyType) {
+                // session has default code request count of 0
+
+                var result =
+                        userActionsManager.sentSmsOtpNotification(journeyType, permissionContext);
+
+                assertTrue(result.isSuccess());
+
+                verifyNoInteractions(cloudwatchMetricsService);
             }
 
             @ParameterizedTest
