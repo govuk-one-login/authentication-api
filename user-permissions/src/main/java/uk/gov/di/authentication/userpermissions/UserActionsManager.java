@@ -204,6 +204,16 @@ public class UserActionsManager {
 
     public Result<TrackingError, Void> incorrectPasswordReceived(
             JourneyType journeyType, PermissionContext permissionContext) {
+        var metricDimensions =
+                Map.ofEntries(
+                        Map.entry(
+                                CloudwatchMetricDimensions.ENVIRONMENT.getValue(),
+                                configurationService.getEnvironment()),
+                        Map.entry(
+                                CloudwatchMetricDimensions.JOURNEY_TYPE.getValue(),
+                                journeyType.getValue()));
+        getCloudwatchMetricsService()
+                .incrementCounter(CloudwatchMetrics.INCORRECT_PASSWORD_ENTERED, metricDimensions);
         if (journeyType.equals(JourneyType.REAUTHENTICATION)) {
             getAuthenticationAttemptsService()
                     .createOrIncrementCount(

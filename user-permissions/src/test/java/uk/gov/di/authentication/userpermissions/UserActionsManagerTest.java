@@ -463,13 +463,23 @@ class UserActionsManagerTest {
                     userActionsManager.incorrectPasswordReceived(
                             JourneyType.REAUTHENTICATION, contextWithSubjectId);
 
+            assertTrue(result.isSuccess());
+
             verify(authenticationAttemptsService)
                     .createOrIncrementCount(
                             eq("subject-123"),
                             anyLong(),
                             eq(JourneyType.REAUTHENTICATION),
                             eq(CountType.ENTER_PASSWORD));
-            assertTrue(result.isSuccess());
+            var expectedMetricDimensions =
+                    Map.of(
+                            "Environment",
+                            "test",
+                            "JourneyType",
+                            JourneyType.REAUTHENTICATION.getValue());
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.INCORRECT_PASSWORD_ENTERED, expectedMetricDimensions);
         }
 
         @Test
@@ -481,11 +491,17 @@ class UserActionsManagerTest {
                     userActionsManager.incorrectPasswordReceived(
                             JourneyType.SIGN_IN, permissionContext);
 
+            assertTrue(result.isSuccess());
+
             verify(codeStorageService).increaseIncorrectPasswordCount(EMAIL);
             verify(codeStorageService, never())
                     .saveBlockedForEmail(anyString(), anyString(), anyLong());
             verify(codeStorageService, never()).deleteIncorrectPasswordCount(anyString());
-            assertTrue(result.isSuccess());
+            var expectedMetricDimensions =
+                    Map.of("Environment", "test", "JourneyType", JourneyType.SIGN_IN.getValue());
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.INCORRECT_PASSWORD_ENTERED, expectedMetricDimensions);
         }
 
         @Test
