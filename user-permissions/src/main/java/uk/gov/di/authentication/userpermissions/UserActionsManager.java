@@ -243,13 +243,17 @@ public class UserActionsManager {
     }
 
     public Result<TrackingError, Void> correctPasswordReceived(
-            PermissionContext permissionContext) {
+            PermissionContext permissionContext, JourneyType journeyType) {
         var metricDimensions =
-                Map.of(
-                        CloudwatchMetricDimensions.ENVIRONMENT.getValue(),
-                        configurationService.getEnvironment());
-        getCloudwatchMetricsService().incrementCounter(
-                CloudwatchMetrics.CORRECT_PASSWORD_ENTERED, metricDimensions);
+                Map.ofEntries(
+                        Map.entry(
+                                CloudwatchMetricDimensions.ENVIRONMENT.getValue(),
+                                configurationService.getEnvironment()),
+                        Map.entry(
+                                CloudwatchMetricDimensions.JOURNEY_TYPE.getValue(),
+                                journeyType.getValue()));
+        getCloudwatchMetricsService()
+                .incrementCounter(CloudwatchMetrics.CORRECT_PASSWORD_ENTERED, metricDimensions);
         var updatedSession = permissionContext.authSessionItem().withHasVerifiedWithPassword(true);
         getAuthSessionService().updateSession(updatedSession);
         return Result.success(null);

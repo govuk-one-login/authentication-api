@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import uk.gov.di.authentication.shared.domain.CloudwatchMetrics;
@@ -104,13 +105,15 @@ class UserActionsManagerTest {
 
     @Nested
     class CorrectPasswordReceivedOperations {
-        @Test
-        void correctPasswordReceivedShouldSetHasVerifiedWithPasswordToTrue() {
+        @ParameterizedTest
+        @EnumSource(JourneyType.class)
+        void correctPasswordReceivedShouldSetHasVerifiedWithPasswordToTrue(
+                JourneyType journeyType) {
             // Arrange
             ArgumentCaptor<AuthSessionItem> captor = ArgumentCaptor.forClass(AuthSessionItem.class);
 
             // Act
-            var result = userActionsManager.correctPasswordReceived(permissionContext);
+            var result = userActionsManager.correctPasswordReceived(permissionContext, journeyType);
 
             // Assert
             verify(authSessionService).updateSession(captor.capture());
@@ -120,7 +123,7 @@ class UserActionsManagerTest {
             verify(cloudwatchMetricsService)
                     .incrementCounter(
                             CloudwatchMetrics.CORRECT_PASSWORD_ENTERED,
-                            Map.of("Environment", "test"));
+                            Map.of("Environment", "test", "JourneyType", journeyType.getValue()));
         }
     }
 
@@ -990,7 +993,8 @@ class UserActionsManagerTest {
             assertTrue(
                     userActionsManager.incorrectPasswordReceived(journeyType, context).isSuccess());
             assertTrue(userActionsManager.createdPassword(context).isSuccess());
-            assertTrue(userActionsManager.correctPasswordReceived(context).isSuccess());
+            assertTrue(
+                    userActionsManager.correctPasswordReceived(context, journeyType).isSuccess());
             assertTrue(userActionsManager.passwordReset(journeyType, context).isSuccess());
             assertTrue(userActionsManager.sentSmsOtpNotification(journeyType, context).isSuccess());
             assertTrue(
