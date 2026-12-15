@@ -35,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -480,6 +481,10 @@ class UserActionsManagerTest {
             verify(cloudwatchMetricsService)
                     .incrementCounter(
                             CloudwatchMetrics.INCORRECT_PASSWORD_ENTERED, expectedMetricDimensions);
+            verify(cloudwatchMetricsService, never())
+                    .incrementCounter(
+                            eq(CloudwatchMetrics.LOCKED_OUT_DUE_TO_TOO_MANY_INCORRECT_PASSWORDS),
+                            anyMap());
         }
 
         @Test
@@ -502,6 +507,10 @@ class UserActionsManagerTest {
             verify(cloudwatchMetricsService)
                     .incrementCounter(
                             CloudwatchMetrics.INCORRECT_PASSWORD_ENTERED, expectedMetricDimensions);
+            verify(cloudwatchMetricsService, never())
+                    .incrementCounter(
+                            eq(CloudwatchMetrics.LOCKED_OUT_DUE_TO_TOO_MANY_INCORRECT_PASSWORDS),
+                            anyMap());
         }
 
         @Test
@@ -514,6 +523,8 @@ class UserActionsManagerTest {
                     userActionsManager.incorrectPasswordReceived(
                             JourneyType.SIGN_IN, permissionContext);
 
+            assertTrue(result.isSuccess());
+
             verify(codeStorageService).increaseIncorrectPasswordCount(EMAIL);
             verify(codeStorageService)
                     .saveBlockedForEmail(
@@ -522,7 +533,16 @@ class UserActionsManagerTest {
                                     + JourneyType.PASSWORD_RESET,
                             900L);
             verify(codeStorageService).deleteIncorrectPasswordCount(EMAIL);
-            assertTrue(result.isSuccess());
+
+            var expectedMetricDimensions =
+                    Map.of("Environment", "test", "JourneyType", JourneyType.SIGN_IN.getValue());
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.INCORRECT_PASSWORD_ENTERED, expectedMetricDimensions);
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.LOCKED_OUT_DUE_TO_TOO_MANY_INCORRECT_PASSWORDS,
+                            expectedMetricDimensions);
         }
     }
 

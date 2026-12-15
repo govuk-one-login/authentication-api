@@ -237,6 +237,11 @@ public class UserActionsManager {
 
                 getCodeStorageService()
                         .deleteIncorrectPasswordCount(permissionContext.emailAddress());
+
+                getCloudwatchMetricsService()
+                        .incrementCounter(
+                                CloudwatchMetrics.LOCKED_OUT_DUE_TO_TOO_MANY_INCORRECT_PASSWORDS,
+                                metricDimensions);
             }
         }
 
