@@ -206,12 +206,9 @@ public class UserActionsManager {
             JourneyType journeyType, PermissionContext permissionContext) {
         var metricDimensions =
                 Map.ofEntries(
-                        Map.entry(
-                                CloudwatchMetricDimensions.ENVIRONMENT.getValue(),
+                        CloudwatchMetricDimensions.environmentDimension(
                                 configurationService.getEnvironment()),
-                        Map.entry(
-                                CloudwatchMetricDimensions.JOURNEY_TYPE.getValue(),
-                                journeyType.getValue()));
+                        CloudwatchMetricDimensions.journeyTypeDimension(journeyType));
         getCloudwatchMetricsService()
                 .incrementCounter(CloudwatchMetrics.INCORRECT_PASSWORD_ENTERED, metricDimensions);
         if (journeyType.equals(JourneyType.REAUTHENTICATION)) {
@@ -256,12 +253,9 @@ public class UserActionsManager {
             PermissionContext permissionContext, JourneyType journeyType) {
         var metricDimensions =
                 Map.ofEntries(
-                        Map.entry(
-                                CloudwatchMetricDimensions.ENVIRONMENT.getValue(),
+                        CloudwatchMetricDimensions.environmentDimension(
                                 configurationService.getEnvironment()),
-                        Map.entry(
-                                CloudwatchMetricDimensions.JOURNEY_TYPE.getValue(),
-                                journeyType.getValue()));
+                        CloudwatchMetricDimensions.journeyTypeDimension(journeyType));
         getCloudwatchMetricsService()
                 .incrementCounter(CloudwatchMetrics.CORRECT_PASSWORD_ENTERED, metricDimensions);
         var updatedSession = permissionContext.authSessionItem().withHasVerifiedWithPassword(true);
@@ -303,12 +297,9 @@ public class UserActionsManager {
         if (authSessionCodeRequestCount > 1) {
             var dimensions =
                     Map.ofEntries(
-                            Map.entry(
-                                    CloudwatchMetricDimensions.ENVIRONMENT.getValue(),
+                            CloudwatchMetricDimensions.environmentDimension(
                                     configurationService.getEnvironment()),
-                            Map.entry(
-                                    CloudwatchMetricDimensions.JOURNEY_TYPE.getValue(),
-                                    journeyType.getValue()),
+                            CloudwatchMetricDimensions.journeyTypeDimension(journeyType),
                             Map.entry("SendCount", String.valueOf(authSessionCodeRequestCount)));
             getCloudwatchMetricsService()
                     .incrementCounter(CloudwatchMetrics.SMS_RESEND_REQUESTED, dimensions);
