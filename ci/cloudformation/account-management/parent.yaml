@@ -292,7 +292,6 @@ Conditions:
       !Equals [!Ref Environment, "build"],
       !Equals [!Ref Environment, "staging"],
       !Equals [!Ref Environment, "integration"],
-      !Equals [!Ref Environment, "production"],
     ]
 
   AddAccountComponentsVpcEndpointId:
@@ -710,7 +709,7 @@ Mappings:
       argon2Iterations: "2"
       argon2Parallelism: "1"
       notifyApiKey: "{{resolve:secretsmanager:/deploy/production/notify_api_key::::abdafb0d-3126-4647-87b2-7428292d6bed}}"
-      accountInterventionServiceUri: "{{resolve:secretsmanager:/deploy/production/account_intervention_service_uri::::fc7e62cf-d66e-4446-a281-d823645c324e}}"
+      accountInterventionServiceUri: "{{resolve:secretsmanager:/deploy/production/account_intervention_service_uri}}"
       accountComponentsVpcEndpointId: vpce-0d6fa47d5c9ae876d
   LambdaConfiguration:
     account-recovery:
