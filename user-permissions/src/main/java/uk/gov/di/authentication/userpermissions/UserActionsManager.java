@@ -204,6 +204,13 @@ public class UserActionsManager {
 
     public Result<TrackingError, Void> incorrectPasswordReceived(
             JourneyType journeyType, PermissionContext permissionContext) {
+        var metricDimensions =
+                Map.ofEntries(
+                        CloudwatchMetricDimensions.environmentDimension(
+                                configurationService.getEnvironment()),
+                        CloudwatchMetricDimensions.journeyTypeDimension(journeyType));
+        getCloudwatchMetricsService()
+                .incrementCounter(CloudwatchMetrics.INCORRECT_PASSWORD_ENTERED, metricDimensions);
         if (journeyType.equals(JourneyType.REAUTHENTICATION)) {
             getAuthenticationAttemptsService()
                     .createOrIncrementCount(
@@ -230,6 +237,11 @@ public class UserActionsManager {
 
                 getCodeStorageService()
                         .deleteIncorrectPasswordCount(permissionContext.emailAddress());
+
+                getCloudwatchMetricsService()
+                        .incrementCounter(
+                                CloudwatchMetrics.LOCKED_OUT_DUE_TO_TOO_MANY_INCORRECT_PASSWORDS,
+                                metricDimensions);
             }
         }
 
@@ -243,7 +255,14 @@ public class UserActionsManager {
     }
 
     public Result<TrackingError, Void> correctPasswordReceived(
-            PermissionContext permissionContext) {
+            PermissionContext permissionContext, JourneyType journeyType) {
+        var metricDimensions =
+                Map.ofEntries(
+                        CloudwatchMetricDimensions.environmentDimension(
+                                configurationService.getEnvironment()),
+                        CloudwatchMetricDimensions.journeyTypeDimension(journeyType));
+        getCloudwatchMetricsService()
+                .incrementCounter(CloudwatchMetrics.CORRECT_PASSWORD_ENTERED, metricDimensions);
         var updatedSession = permissionContext.authSessionItem().withHasVerifiedWithPassword(true);
         getAuthSessionService().updateSession(updatedSession);
         return Result.success(null);
@@ -283,12 +302,9 @@ public class UserActionsManager {
         if (authSessionCodeRequestCount > 1) {
             var dimensions =
                     Map.ofEntries(
-                            Map.entry(
-                                    CloudwatchMetricDimensions.ENVIRONMENT.getValue(),
+                            CloudwatchMetricDimensions.environmentDimension(
                                     configurationService.getEnvironment()),
-                            Map.entry(
-                                    CloudwatchMetricDimensions.JOURNEY_TYPE.getValue(),
-                                    journeyType.getValue()),
+                            CloudwatchMetricDimensions.journeyTypeDimension(journeyType),
                             Map.entry("SendCount", String.valueOf(authSessionCodeRequestCount)));
             getCloudwatchMetricsService()
                     .incrementCounter(CloudwatchMetrics.SMS_RESEND_REQUESTED, dimensions);

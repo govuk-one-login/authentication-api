@@ -1,5 +1,9 @@
 package uk.gov.di.authentication.shared.domain;
 
+import uk.gov.di.authentication.shared.entity.JourneyType;
+
+import java.util.Map;
+
 public enum CloudwatchMetricDimensions {
     ACCOUNT("Account"),
     ENVIRONMENT("Environment"),
@@ -46,5 +50,13 @@ public enum CloudwatchMetricDimensions {
 
     public String getValue() {
         return value;
+    }
+
+    public static Map.Entry<String, String> environmentDimension(String environment) {
+        return Map.entry(ENVIRONMENT.getValue(), environment);
+    }
+
+    public static Map.Entry<String, String> journeyTypeDimension(JourneyType journeyType) {
+        return Map.entry(JOURNEY_TYPE.getValue(), journeyType.getValue());
     }
 }

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import uk.gov.di.authentication.shared.domain.CloudwatchMetrics;
@@ -34,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -104,19 +106,25 @@ class UserActionsManagerTest {
 
     @Nested
     class CorrectPasswordReceivedOperations {
-        @Test
-        void correctPasswordReceivedShouldSetHasVerifiedWithPasswordToTrue() {
+        @ParameterizedTest
+        @EnumSource(JourneyType.class)
+        void correctPasswordReceivedShouldSetHasVerifiedWithPasswordToTrue(
+                JourneyType journeyType) {
             // Arrange
             ArgumentCaptor<AuthSessionItem> captor = ArgumentCaptor.forClass(AuthSessionItem.class);
 
             // Act
-            var result = userActionsManager.correctPasswordReceived(permissionContext);
+            var result = userActionsManager.correctPasswordReceived(permissionContext, journeyType);
 
             // Assert
             verify(authSessionService).updateSession(captor.capture());
             AuthSessionItem capturedSession = captor.getValue();
             assertTrue(capturedSession.getHasVerifiedWithPassword());
             assertTrue(result.isSuccess());
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.CORRECT_PASSWORD_ENTERED,
+                            Map.of("Environment", "test", "JourneyType", journeyType.getValue()));
         }
     }
 
@@ -456,13 +464,27 @@ class UserActionsManagerTest {
                     userActionsManager.incorrectPasswordReceived(
                             JourneyType.REAUTHENTICATION, contextWithSubjectId);
 
+            assertTrue(result.isSuccess());
+
             verify(authenticationAttemptsService)
                     .createOrIncrementCount(
                             eq("subject-123"),
                             anyLong(),
                             eq(JourneyType.REAUTHENTICATION),
                             eq(CountType.ENTER_PASSWORD));
-            assertTrue(result.isSuccess());
+            var expectedMetricDimensions =
+                    Map.of(
+                            "Environment",
+                            "test",
+                            "JourneyType",
+                            JourneyType.REAUTHENTICATION.getValue());
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.INCORRECT_PASSWORD_ENTERED, expectedMetricDimensions);
+            verify(cloudwatchMetricsService, never())
+                    .incrementCounter(
+                            eq(CloudwatchMetrics.LOCKED_OUT_DUE_TO_TOO_MANY_INCORRECT_PASSWORDS),
+                            anyMap());
         }
 
         @Test
@@ -474,11 +496,21 @@ class UserActionsManagerTest {
                     userActionsManager.incorrectPasswordReceived(
                             JourneyType.SIGN_IN, permissionContext);
 
+            assertTrue(result.isSuccess());
+
             verify(codeStorageService).increaseIncorrectPasswordCount(EMAIL);
             verify(codeStorageService, never())
                     .saveBlockedForEmail(anyString(), anyString(), anyLong());
             verify(codeStorageService, never()).deleteIncorrectPasswordCount(anyString());
-            assertTrue(result.isSuccess());
+            var expectedMetricDimensions =
+                    Map.of("Environment", "test", "JourneyType", JourneyType.SIGN_IN.getValue());
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.INCORRECT_PASSWORD_ENTERED, expectedMetricDimensions);
+            verify(cloudwatchMetricsService, never())
+                    .incrementCounter(
+                            eq(CloudwatchMetrics.LOCKED_OUT_DUE_TO_TOO_MANY_INCORRECT_PASSWORDS),
+                            anyMap());
         }
 
         @Test
@@ -491,6 +523,8 @@ class UserActionsManagerTest {
                     userActionsManager.incorrectPasswordReceived(
                             JourneyType.SIGN_IN, permissionContext);
 
+            assertTrue(result.isSuccess());
+
             verify(codeStorageService).increaseIncorrectPasswordCount(EMAIL);
             verify(codeStorageService)
                     .saveBlockedForEmail(
@@ -499,7 +533,16 @@ class UserActionsManagerTest {
                                     + JourneyType.PASSWORD_RESET,
                             900L);
             verify(codeStorageService).deleteIncorrectPasswordCount(EMAIL);
-            assertTrue(result.isSuccess());
+
+            var expectedMetricDimensions =
+                    Map.of("Environment", "test", "JourneyType", JourneyType.SIGN_IN.getValue());
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.INCORRECT_PASSWORD_ENTERED, expectedMetricDimensions);
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.LOCKED_OUT_DUE_TO_TOO_MANY_INCORRECT_PASSWORDS,
+                            expectedMetricDimensions);
         }
     }
 
@@ -986,7 +1029,8 @@ class UserActionsManagerTest {
             assertTrue(
                     userActionsManager.incorrectPasswordReceived(journeyType, context).isSuccess());
             assertTrue(userActionsManager.createdPassword(context).isSuccess());
-            assertTrue(userActionsManager.correctPasswordReceived(context).isSuccess());
+            assertTrue(
+                    userActionsManager.correctPasswordReceived(context, journeyType).isSuccess());
             assertTrue(userActionsManager.passwordReset(journeyType, context).isSuccess());
             assertTrue(userActionsManager.sentSmsOtpNotification(journeyType, context).isSuccess());
             assertTrue(
