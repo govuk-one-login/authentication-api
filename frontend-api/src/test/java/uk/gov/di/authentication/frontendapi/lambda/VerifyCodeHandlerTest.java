@@ -1144,7 +1144,8 @@ class VerifyCodeHandlerTest {
 
         assertThat(result, hasStatus(204));
         verify(userActionsManager)
-                .correctSmsOtpReceived(argThat(pc -> pc.authSessionItem() != null));
+                .correctSmsOtpReceived(
+                        argThat(pc -> pc.authSessionItem() != null), eq(JourneyType.SIGN_IN));
     }
 
     @Nested

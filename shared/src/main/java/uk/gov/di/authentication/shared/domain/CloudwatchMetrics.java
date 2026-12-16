@@ -54,6 +54,7 @@ public enum CloudwatchMetrics {
     CORRECT_EMAIL_CODE_ENTERED("CorrectEmailCodeEntered"),
     INCORRECT_EMAIL_CODE_ENTERED("IncorrectEmailCodeEntered"),
     CORRECT_MFA_CODE_ENTERED("CorrectMfaCodeEntered"),
+    INCORRECT_MFA_CODE_ENTERED("IncorrectMfaCodeEntered"),
     ACCOUNT_PARTIALLY_CREATED("AccountPartiallyCreated"),
     AUTH_CODE_ISSUED("AuthCodeIssued"),
     ENHANCED_AUTH_CODE_BLOCKED("EnhancedAuthCodeBlocked"),

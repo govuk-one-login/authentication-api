@@ -75,6 +75,9 @@ import static uk.gov.di.authentication.shared.domain.AuditableEvent.AUDIT_EVENT_
 import static uk.gov.di.authentication.shared.domain.AuditableEvent.AUDIT_EVENT_EXTENSIONS_NOTIFICATION_TYPE;
 import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.ENVIRONMENT;
 import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.FAILURE_REASON;
+import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.MFA_METHOD_TYPE;
+import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.environmentDimension;
+import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.journeyTypeDimension;
 import static uk.gov.di.authentication.shared.entity.ErrorResponse.INVALID_NOTIFICATION_TYPE;
 import static uk.gov.di.authentication.shared.entity.JourneyType.REAUTHENTICATION;
 import static uk.gov.di.authentication.shared.entity.LevelOfConfidence.NONE;
@@ -406,6 +409,17 @@ public class VerifyMfaCodeHandler extends BaseFrontendHandler<VerifyMfaCodeReque
                                 .getEpochSecond(),
                         REAUTHENTICATION,
                         CountType.ENTER_MFA_CODE);
+            }
+
+            if (errorResponse.equals(ErrorResponse.INVALID_AUTH_APP_CODE_ENTERED)) {
+                cloudwatchMetricsService.incrementCounter(
+                        CloudwatchMetrics.INCORRECT_MFA_CODE_ENTERED,
+                        Map.ofEntries(
+                                environmentDimension(configurationService.getEnvironment()),
+                                journeyTypeDimension(codeRequest.getJourneyType()),
+                                Map.entry(
+                                        MFA_METHOD_TYPE.getValue(),
+                                        MFAMethodType.AUTH_APP.getValue())));
             }
 
             auditFailure(codeRequest, errorResponse, authSession, auditContext, activeMfaMethod);
