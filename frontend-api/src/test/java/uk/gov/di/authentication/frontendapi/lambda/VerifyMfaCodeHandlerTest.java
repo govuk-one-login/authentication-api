@@ -86,6 +86,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 import static uk.gov.di.authentication.frontendapi.helpers.ApiGatewayProxyRequestHelper.apiRequestEventWithHeadersAndBody;
 import static uk.gov.di.authentication.shared.domain.AuditableEvent.AUDIT_EVENT_EXTENSIONS_JOURNEY_TYPE;
@@ -1024,7 +1025,18 @@ class VerifyMfaCodeHandlerTest {
                 verifyNoInteractions(authenticationAttemptsService);
             }
             verify(codeStorageService).deleteIncorrectMfaCodeAttemptsCount(EMAIL);
-            verifyNoInteractions(cloudwatchMetricsService);
+            if (journeyType.equals(REAUTHENTICATION)) {
+                verifyNoInteractions(cloudwatchMetricsService);
+            } else {
+                verify(cloudwatchMetricsService)
+                        .incrementCounter(
+                                CloudwatchMetrics.LOCKED_OUT_DUE_TO_TOO_MANY_INCORRECT_MFA_CODES,
+                                Map.ofEntries(
+                                        Map.entry("Environment", "test"),
+                                        Map.entry("JourneyType", journeyType.getValue()),
+                                        Map.entry("MfaMethodType", "AUTH_APP")));
+                verifyNoMoreInteractions(cloudwatchMetricsService);
+            }
             assertAuditEventSubmittedWithMetadata(
                     FrontendAuditableEvent.AUTH_CODE_MAX_RETRIES_REACHED,
                     pair("mfa-type", MFAMethodType.AUTH_APP.getValue()),
@@ -1042,8 +1054,6 @@ class VerifyMfaCodeHandlerTest {
                     .thenReturn(Optional.of(authAppCodeProcessor));
             when(authAppCodeProcessor.validateCode())
                     .thenReturn(Optional.of(ErrorResponse.TOO_MANY_INVALID_AUTH_APP_CODES_ENTERED));
-            when(codeStorageService.isBlockedForEmail(EMAIL, CODE_BLOCKED_KEY_PREFIX))
-                    .thenReturn(true);
             when(mfaMethodsService.getMfaMethods(any()))
                     .thenReturn(
                             Result.success(
@@ -1065,6 +1075,12 @@ class VerifyMfaCodeHandlerTest {
                     codeRequest.getJourneyType())) {
                 return;
             }
+
+            var codeBlockedPrefix =
+                    CODE_BLOCKED_KEY_PREFIX
+                            + CodeRequestType.getCodeRequestType(
+                                    MFAMethodType.AUTH_APP, journeyType);
+            when(codeStorageService.isBlockedForEmail(EMAIL, codeBlockedPrefix)).thenReturn(true);
 
             var result = makeCallWithCode(codeRequest);
 
@@ -1120,7 +1136,14 @@ class VerifyMfaCodeHandlerTest {
             verify(codeStorageService, never())
                     .saveBlockedForEmail(EMAIL, CODE_BLOCKED_KEY_PREFIX, 900L);
             verify(codeStorageService, never()).deleteIncorrectMfaCodeAttemptsCount(EMAIL);
-            verifyNoInteractions(cloudwatchMetricsService);
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.INCORRECT_MFA_CODE_ENTERED,
+                            Map.ofEntries(
+                                    Map.entry("Environment", "test"),
+                                    Map.entry("JourneyType", journeyType.getValue()),
+                                    Map.entry("MfaMethodType", "AUTH_APP")));
+            verifyNoMoreInteractions(cloudwatchMetricsService);
 
             ArgumentCaptor<AuditService.MetadataPair[]> metadataCaptor =
                     ArgumentCaptor.forClass(AuditService.MetadataPair[].class);
@@ -1191,7 +1214,18 @@ class VerifyMfaCodeHandlerTest {
                                 EMAIL, CODE_BLOCKED_KEY_PREFIX + codeRequestType, blockTime);
             }
             verify(codeStorageService).deleteIncorrectMfaCodeAttemptsCount(EMAIL);
-            verifyNoInteractions(cloudwatchMetricsService);
+            if (journeyType == REAUTHENTICATION) {
+                verifyNoInteractions(cloudwatchMetricsService);
+            } else {
+                verify(cloudwatchMetricsService)
+                        .incrementCounter(
+                                CloudwatchMetrics.LOCKED_OUT_DUE_TO_TOO_MANY_INCORRECT_MFA_CODES,
+                                Map.ofEntries(
+                                        Map.entry("Environment", "test"),
+                                        Map.entry("JourneyType", journeyType.getValue()),
+                                        Map.entry("MfaMethodType", "SMS")));
+                verifyNoMoreInteractions(cloudwatchMetricsService);
+            }
             assertAuditEventSubmittedWithMetadata(
                     FrontendAuditableEvent.AUTH_CODE_MAX_RETRIES_REACHED,
                     pair("mfa-type", MFAMethodType.SMS.getValue()),
@@ -1312,7 +1346,14 @@ class VerifyMfaCodeHandlerTest {
             verify(codeStorageService, never())
                     .saveBlockedForEmail(EMAIL, CODE_BLOCKED_KEY_PREFIX, 900L);
             verify(codeStorageService, never()).deleteIncorrectMfaCodeAttemptsCount(EMAIL);
-            verifyNoInteractions(cloudwatchMetricsService);
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.INCORRECT_MFA_CODE_ENTERED,
+                            Map.ofEntries(
+                                    Map.entry("Environment", "test"),
+                                    Map.entry("JourneyType", journeyType.getValue()),
+                                    Map.entry("MfaMethodType", "SMS")));
+            verifyNoMoreInteractions(cloudwatchMetricsService);
 
             ArgumentCaptor<AuditService.MetadataPair[]> metadataCaptor =
                     ArgumentCaptor.forClass(AuditService.MetadataPair[].class);
@@ -1747,7 +1788,8 @@ class VerifyMfaCodeHandlerTest {
         // Assert
         assertThat(result, hasStatus(204));
         verify(userActionsManager)
-                .correctSmsOtpReceived(argThat(pc -> pc.authSessionItem() != null));
+                .correctSmsOtpReceived(
+                        argThat(pc -> pc.authSessionItem() != null), eq(JourneyType.SIGN_IN));
     }
 
     @Test
@@ -1768,7 +1810,8 @@ class VerifyMfaCodeHandlerTest {
         // Assert
         assertThat(result, hasStatus(204));
         verify(userActionsManager)
-                .correctAuthAppOtpReceived(argThat(pc -> pc.authSessionItem() != null));
+                .correctAuthAppOtpReceived(
+                        argThat(pc -> pc.authSessionItem() != null), eq(JourneyType.SIGN_IN));
     }
 
     private AuthCodeVerified captureAuthCodeVerifiedEvent() {

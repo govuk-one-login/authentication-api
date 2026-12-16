@@ -75,6 +75,9 @@ import static uk.gov.di.authentication.shared.domain.AuditableEvent.AUDIT_EVENT_
 import static uk.gov.di.authentication.shared.domain.AuditableEvent.AUDIT_EVENT_EXTENSIONS_NOTIFICATION_TYPE;
 import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.ENVIRONMENT;
 import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.FAILURE_REASON;
+import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.MFA_METHOD_TYPE;
+import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.environmentDimension;
+import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.journeyTypeDimension;
 import static uk.gov.di.authentication.shared.entity.ErrorResponse.INVALID_NOTIFICATION_TYPE;
 import static uk.gov.di.authentication.shared.entity.JourneyType.REAUTHENTICATION;
 import static uk.gov.di.authentication.shared.entity.LevelOfConfidence.NONE;
@@ -408,6 +411,18 @@ public class VerifyMfaCodeHandler extends BaseFrontendHandler<VerifyMfaCodeReque
                         CountType.ENTER_MFA_CODE);
             }
 
+            if (errorResponse.equals(ErrorResponse.INVALID_AUTH_APP_CODE_ENTERED)
+                    || errorResponse.equals(ErrorResponse.INVALID_PHONE_CODE_ENTERED)) {
+                cloudwatchMetricsService.incrementCounter(
+                        CloudwatchMetrics.INCORRECT_MFA_CODE_ENTERED,
+                        Map.ofEntries(
+                                environmentDimension(configurationService.getEnvironment()),
+                                journeyTypeDimension(codeRequest.getJourneyType()),
+                                Map.entry(
+                                        MFA_METHOD_TYPE.getValue(),
+                                        codeRequest.getMfaMethodType().getValue())));
+            }
+
             auditFailure(codeRequest, errorResponse, authSession, auditContext, activeMfaMethod);
         } else {
             auditSuccess(codeRequest, auditContext, activeMfaMethod, userProfile);
@@ -617,9 +632,11 @@ public class VerifyMfaCodeHandler extends BaseFrontendHandler<VerifyMfaCodeReque
         PermissionContext permissionContext =
                 PermissionContext.builder().withAuthSessionItem(authSession).build();
         if (codeRequest.getMfaMethodType() == MFAMethodType.SMS) {
-            userActionsManager.correctSmsOtpReceived(permissionContext);
+            userActionsManager.correctSmsOtpReceived(
+                    permissionContext, codeRequest.getJourneyType());
         } else if (codeRequest.getMfaMethodType() == MFAMethodType.AUTH_APP) {
-            userActionsManager.correctAuthAppOtpReceived(permissionContext);
+            userActionsManager.correctAuthAppOtpReceived(
+                    permissionContext, codeRequest.getJourneyType());
         }
     }
 
@@ -708,6 +725,12 @@ public class VerifyMfaCodeHandler extends BaseFrontendHandler<VerifyMfaCodeReque
         if (journeyType != REAUTHENTICATION) {
             codeStorageService.saveBlockedForEmail(
                     emailAddress, codeBlockedKeyPrefix, blockDuration);
+            cloudwatchMetricsService.incrementCounter(
+                    CloudwatchMetrics.LOCKED_OUT_DUE_TO_TOO_MANY_INCORRECT_MFA_CODES,
+                    Map.ofEntries(
+                            environmentDimension(configurationService.getEnvironment()),
+                            journeyTypeDimension(journeyType),
+                            Map.entry(MFA_METHOD_TYPE.getValue(), mfaMethodType.getValue())));
         }
 
         codeStorageService.deleteIncorrectMfaCodeAttemptsCount(emailAddress);

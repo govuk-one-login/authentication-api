@@ -72,6 +72,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -572,6 +573,10 @@ class VerifyCodeHandlerTest {
         assertThat(result, hasJsonBody(ErrorResponse.TOO_MANY_EMAIL_CODES_FOR_MFA_RESET_ENTERED));
         verify(codeStorageService)
                 .saveBlockedForEmail(EMAIL, codeBlockedKeyPrefix, LOCKOUT_DURATION);
+        verify(cloudwatchMetricsService, never())
+                .incrementCounter(
+                        eq(CloudwatchMetrics.LOCKED_OUT_DUE_TO_TOO_MANY_INCORRECT_MFA_CODES),
+                        anyMap());
         verify(codeStorageService).deleteIncorrectMfaCodeAttemptsCount(EMAIL);
         verifyNoInteractions(accountModifiersService);
         verify(auditService)
@@ -763,6 +768,13 @@ class VerifyCodeHandlerTest {
         assertThat(result, hasStatus(400));
         assertThat(result, hasJsonBody(ErrorResponse.INVALID_MFA_CODE_ENTERED));
         verifyNoInteractions(accountModifiersService);
+        verify(cloudwatchMetricsService)
+                .incrementCounter(
+                        CloudwatchMetrics.INCORRECT_MFA_CODE_ENTERED,
+                        Map.ofEntries(
+                                Map.entry("Environment", "unit-test"),
+                                Map.entry("JourneyType", SIGN_IN.getValue()),
+                                Map.entry("MfaMethodType", "SMS")));
 
         ArgumentCaptor<AuditService.MetadataPair[]> metadataCaptor =
                 ArgumentCaptor.forClass(AuditService.MetadataPair[].class);
@@ -813,6 +825,19 @@ class VerifyCodeHandlerTest {
             verify(codeStorageService)
                     .saveBlockedForEmail(
                             EMAIL, CODE_BLOCKED_KEY_PREFIX + codeRequestType, LOCKOUT_DURATION);
+            var expectedJourneyType = journeyType != null ? journeyType : SIGN_IN;
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.LOCKED_OUT_DUE_TO_TOO_MANY_INCORRECT_MFA_CODES,
+                            Map.ofEntries(
+                                    Map.entry("Environment", "unit-test"),
+                                    Map.entry("JourneyType", expectedJourneyType.getValue()),
+                                    Map.entry("MfaMethodType", "SMS")));
+        } else {
+            verify(cloudwatchMetricsService, never())
+                    .incrementCounter(
+                            eq(CloudwatchMetrics.LOCKED_OUT_DUE_TO_TOO_MANY_INCORRECT_MFA_CODES),
+                            anyMap());
         }
 
         verifyNoInteractions(accountModifiersService);
@@ -852,6 +877,10 @@ class VerifyCodeHandlerTest {
                         EMAIL,
                         CODE_BLOCKED_KEY_PREFIX + CodeRequestType.EMAIL_PASSWORD_RESET,
                         LOCKOUT_DURATION);
+        verify(cloudwatchMetricsService, never())
+                .incrementCounter(
+                        eq(CloudwatchMetrics.LOCKED_OUT_DUE_TO_TOO_MANY_INCORRECT_MFA_CODES),
+                        anyMap());
         verifyNoInteractions(accountModifiersService);
         verify(codeStorageService).deleteIncorrectMfaCodeAttemptsCount(EMAIL);
         verify(auditService)
@@ -1019,6 +1048,13 @@ class VerifyCodeHandlerTest {
                         TEST_SUBJECT_ID, 4070908800L, REAUTHENTICATION, ENTER_MFA_CODE);
         assertThat(result, hasStatus(400));
         assertThat(result, hasJsonBody(ErrorResponse.INVALID_MFA_CODE_ENTERED));
+        verify(cloudwatchMetricsService)
+                .incrementCounter(
+                        CloudwatchMetrics.INCORRECT_MFA_CODE_ENTERED,
+                        Map.ofEntries(
+                                Map.entry("Environment", "unit-test"),
+                                Map.entry("JourneyType", REAUTHENTICATION.getValue()),
+                                Map.entry("MfaMethodType", "SMS")));
         mockedNowHelperClass.close();
     }
 
@@ -1144,7 +1180,8 @@ class VerifyCodeHandlerTest {
 
         assertThat(result, hasStatus(204));
         verify(userActionsManager)
-                .correctSmsOtpReceived(argThat(pc -> pc.authSessionItem() != null));
+                .correctSmsOtpReceived(
+                        argThat(pc -> pc.authSessionItem() != null), eq(JourneyType.SIGN_IN));
     }
 
     @Nested

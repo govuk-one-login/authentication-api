@@ -65,6 +65,9 @@ import static uk.gov.di.authentication.shared.domain.AuditableEvent.AUDIT_EVENT_
 import static uk.gov.di.authentication.shared.domain.AuditableEvent.AUDIT_EVENT_EXTENSIONS_MFA_METHOD;
 import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.ENVIRONMENT;
 import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.FAILURE_REASON;
+import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.MFA_METHOD_TYPE;
+import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.environmentDimension;
+import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.journeyTypeDimension;
 import static uk.gov.di.authentication.shared.entity.CredentialTrustLevel.MEDIUM_LEVEL;
 import static uk.gov.di.authentication.shared.entity.ErrorResponse.PHONE_NUMBER_NOT_REGISTERED;
 import static uk.gov.di.authentication.shared.entity.JourneyType.PASSWORD_RESET_MFA;
@@ -385,6 +388,14 @@ public class VerifyCodeHandler extends BaseFrontendHandler<VerifyCodeRequest>
             AuthSessionItem authSession,
             AuditContext auditContext,
             Optional<MFAMethod> maybeRequestedSmsMfaMethod) {
+        if (errorResponse == ErrorResponse.INVALID_MFA_CODE_ENTERED) {
+            cloudwatchMetricsService.incrementCounter(
+                    CloudwatchMetrics.INCORRECT_MFA_CODE_ENTERED,
+                    Map.ofEntries(
+                            environmentDimension(configurationService.getEnvironment()),
+                            journeyTypeDimension(journeyType),
+                            Map.entry(MFA_METHOD_TYPE.getValue(), MFAMethodType.SMS.getValue())));
+        }
         if (notificationType.equals(RESET_PASSWORD_WITH_CODE)) {
             var permissionContext =
                     PermissionContext.builder().withAuthSessionItem(authSession).build();
@@ -547,7 +558,7 @@ public class VerifyCodeHandler extends BaseFrontendHandler<VerifyCodeRequest>
             LOG.info("Setting hasVerifiedWithMfa to true");
             var permissionContext =
                     PermissionContext.builder().withAuthSessionItem(authSession).build();
-            userActionsManager.correctSmsOtpReceived(permissionContext);
+            userActionsManager.correctSmsOtpReceived(permissionContext, journeyType);
 
             authSessionService.updateSession(
                     authSession
@@ -710,6 +721,16 @@ public class VerifyCodeHandler extends BaseFrontendHandler<VerifyCodeRequest>
                     TOO_MANY_EMAIL_CODES_FOR_MFA_RESET_ENTERED:
                 if (journeyType != REAUTHENTICATION) {
                     blockCodeForSession(authSession, codeBlockedKeyPrefix);
+                    if (errorResponse == ErrorResponse.TOO_MANY_INVALID_MFA_OTPS_ENTERED) {
+                        cloudwatchMetricsService.incrementCounter(
+                                CloudwatchMetrics.LOCKED_OUT_DUE_TO_TOO_MANY_INCORRECT_MFA_CODES,
+                                Map.ofEntries(
+                                        environmentDimension(configurationService.getEnvironment()),
+                                        journeyTypeDimension(journeyType),
+                                        Map.entry(
+                                                MFA_METHOD_TYPE.getValue(),
+                                                MFAMethodType.SMS.getValue())));
+                    }
                 }
                 resetIncorrectMfaCodeAttemptsCount(authSession);
                 auditableEvent = FrontendAuditableEvent.AUTH_CODE_MAX_RETRIES_REACHED;

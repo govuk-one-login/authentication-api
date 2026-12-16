@@ -100,6 +100,10 @@ class UserActionsManagerTest {
             verify(authSessionService).updateSession(captor.capture());
             AuthSessionItem capturedSession = captor.getValue();
             assertTrue(capturedSession.getHasVerifiedWithPassword());
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.ACCOUNT_PARTIALLY_CREATED,
+                            Map.of("Environment", ENV));
             assertTrue(result.isSuccess());
         }
     }
@@ -142,6 +146,13 @@ class UserActionsManagerTest {
                             EMAIL,
                             CodeStorageService.PASSWORD_BLOCKED_KEY_PREFIX
                                     + JourneyType.PASSWORD_RESET);
+            var expectedDimensions =
+                    Map.ofEntries(
+                            Map.entry("Environment", "test"),
+                            Map.entry("JourneyType", JourneyType.PASSWORD_RESET.getValue()));
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.PASSWORD_RESET_SUCCESSFULLY, expectedDimensions);
             assertTrue(result.isSuccess());
         }
 
@@ -154,6 +165,13 @@ class UserActionsManagerTest {
                     .deleteBlockForEmail(
                             EMAIL,
                             CodeStorageService.PASSWORD_BLOCKED_KEY_PREFIX + JourneyType.SIGN_IN);
+            var expectedDimensions =
+                    Map.ofEntries(
+                            Map.entry("Environment", "test"),
+                            Map.entry("JourneyType", JourneyType.SIGN_IN.getValue()));
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.PASSWORD_RESET_SUCCESSFULLY, expectedDimensions);
             assertTrue(result.isSuccess());
         }
 
@@ -163,7 +181,8 @@ class UserActionsManagerTest {
             ArgumentCaptor<AuthSessionItem> captor = ArgumentCaptor.forClass(AuthSessionItem.class);
 
             // Act
-            var result = userActionsManager.passwordReset(null, permissionContext);
+            var result =
+                    userActionsManager.passwordReset(JourneyType.PASSWORD_RESET, permissionContext);
 
             // Assert
             verify(authSessionService).updateSession(captor.capture());
@@ -620,14 +639,22 @@ class UserActionsManagerTest {
         void correctSmsOtpReceivedShouldSetHasVerifiedWithMfaToTrue() {
             // Arrange
             ArgumentCaptor<AuthSessionItem> captor = ArgumentCaptor.forClass(AuthSessionItem.class);
+            var journeyType = JourneyType.SIGN_IN;
 
             // Act
-            var result = userActionsManager.correctSmsOtpReceived(permissionContext);
+            var result = userActionsManager.correctSmsOtpReceived(permissionContext, journeyType);
 
             // Assert
             verify(authSessionService).updateSession(captor.capture());
             AuthSessionItem capturedSession = captor.getValue();
             assertTrue(capturedSession.getHasVerifiedWithMfa());
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.CORRECT_MFA_CODE_ENTERED,
+                            Map.ofEntries(
+                                    Map.entry("Environment", ENV),
+                                    Map.entry("JourneyType", journeyType.getValue()),
+                                    Map.entry("MfaMethodType", "SMS")));
             assertTrue(result.isSuccess());
         }
     }
@@ -863,14 +890,23 @@ class UserActionsManagerTest {
         void correctAuthAppOtpReceivedShouldSetHasVerifiedWithMfaToTrue() {
             // Arrange
             ArgumentCaptor<AuthSessionItem> captor = ArgumentCaptor.forClass(AuthSessionItem.class);
+            var journeyType = JourneyType.SIGN_IN;
 
             // Act
-            var result = userActionsManager.correctAuthAppOtpReceived(permissionContext);
+            var result =
+                    userActionsManager.correctAuthAppOtpReceived(permissionContext, journeyType);
 
             // Assert
             verify(authSessionService).updateSession(captor.capture());
             AuthSessionItem capturedSession = captor.getValue();
             assertTrue(capturedSession.getHasVerifiedWithMfa());
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.CORRECT_MFA_CODE_ENTERED,
+                            Map.ofEntries(
+                                    Map.entry("Environment", ENV),
+                                    Map.entry("JourneyType", journeyType.getValue()),
+                                    Map.entry("MfaMethodType", "AUTH_APP")));
             assertTrue(result.isSuccess());
         }
     }
@@ -931,6 +967,13 @@ class UserActionsManagerTest {
             verify(authSessionService).updateSession(captor.capture());
             AuthSessionItem capturedSession = captor.getValue();
             assertEquals(EMAIL, capturedSession.getResetPasswordEmailCodeVerified());
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.CORRECT_EMAIL_CODE_ENTERED,
+                            Map.ofEntries(
+                                    Map.entry("Environment", ENV),
+                                    Map.entry(
+                                            "JourneyType", JourneyType.PASSWORD_RESET.getValue())));
             assertTrue(result.isSuccess());
         }
     }
@@ -1006,6 +1049,13 @@ class UserActionsManagerTest {
             verify(authSessionService).updateSession(captor.capture());
             AuthSessionItem capturedSession = captor.getValue();
             assertNull(capturedSession.getResetPasswordEmailCodeVerified());
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.INCORRECT_EMAIL_CODE_ENTERED,
+                            Map.ofEntries(
+                                    Map.entry("Environment", ENV),
+                                    Map.entry(
+                                            "JourneyType", JourneyType.PASSWORD_RESET.getValue())));
             assertTrue(result.isSuccess());
         }
     }
@@ -1035,9 +1085,10 @@ class UserActionsManagerTest {
             assertTrue(userActionsManager.sentSmsOtpNotification(journeyType, context).isSuccess());
             assertTrue(
                     userActionsManager.incorrectSmsOtpReceived(journeyType, context).isSuccess());
-            assertTrue(userActionsManager.correctSmsOtpReceived(context).isSuccess());
+            assertTrue(userActionsManager.correctSmsOtpReceived(context, journeyType).isSuccess());
             assertTrue(userActionsManager.incorrectAuthAppOtpReceived().isSuccess());
-            assertTrue(userActionsManager.correctAuthAppOtpReceived(context).isSuccess());
+            assertTrue(
+                    userActionsManager.correctAuthAppOtpReceived(context, journeyType).isSuccess());
         }
     }
 }
