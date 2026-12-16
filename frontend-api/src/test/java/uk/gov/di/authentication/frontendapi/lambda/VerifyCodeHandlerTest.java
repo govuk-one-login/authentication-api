@@ -763,6 +763,13 @@ class VerifyCodeHandlerTest {
         assertThat(result, hasStatus(400));
         assertThat(result, hasJsonBody(ErrorResponse.INVALID_MFA_CODE_ENTERED));
         verifyNoInteractions(accountModifiersService);
+        verify(cloudwatchMetricsService)
+                .incrementCounter(
+                        CloudwatchMetrics.INCORRECT_MFA_CODE_ENTERED,
+                        Map.ofEntries(
+                                Map.entry("Environment", "unit-test"),
+                                Map.entry("JourneyType", SIGN_IN.getValue()),
+                                Map.entry("MfaMethodType", "SMS")));
 
         ArgumentCaptor<AuditService.MetadataPair[]> metadataCaptor =
                 ArgumentCaptor.forClass(AuditService.MetadataPair[].class);
@@ -1019,6 +1026,13 @@ class VerifyCodeHandlerTest {
                         TEST_SUBJECT_ID, 4070908800L, REAUTHENTICATION, ENTER_MFA_CODE);
         assertThat(result, hasStatus(400));
         assertThat(result, hasJsonBody(ErrorResponse.INVALID_MFA_CODE_ENTERED));
+        verify(cloudwatchMetricsService)
+                .incrementCounter(
+                        CloudwatchMetrics.INCORRECT_MFA_CODE_ENTERED,
+                        Map.ofEntries(
+                                Map.entry("Environment", "unit-test"),
+                                Map.entry("JourneyType", REAUTHENTICATION.getValue()),
+                                Map.entry("MfaMethodType", "SMS")));
         mockedNowHelperClass.close();
     }
 

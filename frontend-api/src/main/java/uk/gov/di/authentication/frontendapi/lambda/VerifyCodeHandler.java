@@ -65,6 +65,9 @@ import static uk.gov.di.authentication.shared.domain.AuditableEvent.AUDIT_EVENT_
 import static uk.gov.di.authentication.shared.domain.AuditableEvent.AUDIT_EVENT_EXTENSIONS_MFA_METHOD;
 import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.ENVIRONMENT;
 import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.FAILURE_REASON;
+import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.MFA_METHOD_TYPE;
+import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.environmentDimension;
+import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.journeyTypeDimension;
 import static uk.gov.di.authentication.shared.entity.CredentialTrustLevel.MEDIUM_LEVEL;
 import static uk.gov.di.authentication.shared.entity.ErrorResponse.PHONE_NUMBER_NOT_REGISTERED;
 import static uk.gov.di.authentication.shared.entity.JourneyType.PASSWORD_RESET_MFA;
@@ -385,6 +388,14 @@ public class VerifyCodeHandler extends BaseFrontendHandler<VerifyCodeRequest>
             AuthSessionItem authSession,
             AuditContext auditContext,
             Optional<MFAMethod> maybeRequestedSmsMfaMethod) {
+        if (errorResponse == ErrorResponse.INVALID_MFA_CODE_ENTERED) {
+            cloudwatchMetricsService.incrementCounter(
+                    CloudwatchMetrics.INCORRECT_MFA_CODE_ENTERED,
+                    Map.ofEntries(
+                            environmentDimension(configurationService.getEnvironment()),
+                            journeyTypeDimension(journeyType),
+                            Map.entry(MFA_METHOD_TYPE.getValue(), MFAMethodType.SMS.getValue())));
+        }
         if (notificationType.equals(RESET_PASSWORD_WITH_CODE)) {
             var permissionContext =
                     PermissionContext.builder().withAuthSessionItem(authSession).build();
