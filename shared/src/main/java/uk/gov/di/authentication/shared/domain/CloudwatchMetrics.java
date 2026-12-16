@@ -50,6 +50,7 @@ public enum CloudwatchMetrics {
     CORRECT_PASSWORD_ENTERED("CorrectPasswordEntered"),
     INCORRECT_PASSWORD_ENTERED("IncorrectPasswordEntered"),
     LOCKED_OUT_DUE_TO_TOO_MANY_INCORRECT_PASSWORDS("LockedOutTooManyIncorrectPasswords"),
+    LOCKED_OUT_DUE_TO_TOO_MANY_INCORRECT_MFA_CODES("LockedOutTooManyIncorrectMfaCodes"),
     PASSWORD_RESET_SUCCESSFULLY("PasswordResetSuccessfully"),
     CORRECT_EMAIL_CODE_ENTERED("CorrectEmailCodeEntered"),
     INCORRECT_EMAIL_CODE_ENTERED("IncorrectEmailCodeEntered"),

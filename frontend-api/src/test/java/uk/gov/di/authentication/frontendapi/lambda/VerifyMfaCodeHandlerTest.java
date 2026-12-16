@@ -1025,7 +1025,18 @@ class VerifyMfaCodeHandlerTest {
                 verifyNoInteractions(authenticationAttemptsService);
             }
             verify(codeStorageService).deleteIncorrectMfaCodeAttemptsCount(EMAIL);
-            verifyNoInteractions(cloudwatchMetricsService);
+            if (journeyType.equals(REAUTHENTICATION)) {
+                verifyNoInteractions(cloudwatchMetricsService);
+            } else {
+                verify(cloudwatchMetricsService)
+                        .incrementCounter(
+                                CloudwatchMetrics.LOCKED_OUT_DUE_TO_TOO_MANY_INCORRECT_MFA_CODES,
+                                Map.ofEntries(
+                                        Map.entry("Environment", "test"),
+                                        Map.entry("JourneyType", journeyType.getValue()),
+                                        Map.entry("MfaMethodType", "AUTH_APP")));
+                verifyNoMoreInteractions(cloudwatchMetricsService);
+            }
             assertAuditEventSubmittedWithMetadata(
                     FrontendAuditableEvent.AUTH_CODE_MAX_RETRIES_REACHED,
                     pair("mfa-type", MFAMethodType.AUTH_APP.getValue()),
@@ -1043,8 +1054,6 @@ class VerifyMfaCodeHandlerTest {
                     .thenReturn(Optional.of(authAppCodeProcessor));
             when(authAppCodeProcessor.validateCode())
                     .thenReturn(Optional.of(ErrorResponse.TOO_MANY_INVALID_AUTH_APP_CODES_ENTERED));
-            when(codeStorageService.isBlockedForEmail(EMAIL, CODE_BLOCKED_KEY_PREFIX))
-                    .thenReturn(true);
             when(mfaMethodsService.getMfaMethods(any()))
                     .thenReturn(
                             Result.success(
@@ -1066,6 +1075,12 @@ class VerifyMfaCodeHandlerTest {
                     codeRequest.getJourneyType())) {
                 return;
             }
+
+            var codeBlockedPrefix =
+                    CODE_BLOCKED_KEY_PREFIX
+                            + CodeRequestType.getCodeRequestType(
+                                    MFAMethodType.AUTH_APP, journeyType);
+            when(codeStorageService.isBlockedForEmail(EMAIL, codeBlockedPrefix)).thenReturn(true);
 
             var result = makeCallWithCode(codeRequest);
 
@@ -1199,7 +1214,18 @@ class VerifyMfaCodeHandlerTest {
                                 EMAIL, CODE_BLOCKED_KEY_PREFIX + codeRequestType, blockTime);
             }
             verify(codeStorageService).deleteIncorrectMfaCodeAttemptsCount(EMAIL);
-            verifyNoInteractions(cloudwatchMetricsService);
+            if (journeyType == REAUTHENTICATION) {
+                verifyNoInteractions(cloudwatchMetricsService);
+            } else {
+                verify(cloudwatchMetricsService)
+                        .incrementCounter(
+                                CloudwatchMetrics.LOCKED_OUT_DUE_TO_TOO_MANY_INCORRECT_MFA_CODES,
+                                Map.ofEntries(
+                                        Map.entry("Environment", "test"),
+                                        Map.entry("JourneyType", journeyType.getValue()),
+                                        Map.entry("MfaMethodType", "SMS")));
+                verifyNoMoreInteractions(cloudwatchMetricsService);
+            }
             assertAuditEventSubmittedWithMetadata(
                     FrontendAuditableEvent.AUTH_CODE_MAX_RETRIES_REACHED,
                     pair("mfa-type", MFAMethodType.SMS.getValue()),

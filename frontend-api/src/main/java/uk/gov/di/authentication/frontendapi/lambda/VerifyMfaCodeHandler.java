@@ -725,6 +725,12 @@ public class VerifyMfaCodeHandler extends BaseFrontendHandler<VerifyMfaCodeReque
         if (journeyType != REAUTHENTICATION) {
             codeStorageService.saveBlockedForEmail(
                     emailAddress, codeBlockedKeyPrefix, blockDuration);
+            cloudwatchMetricsService.incrementCounter(
+                    CloudwatchMetrics.LOCKED_OUT_DUE_TO_TOO_MANY_INCORRECT_MFA_CODES,
+                    Map.ofEntries(
+                            environmentDimension(configurationService.getEnvironment()),
+                            journeyTypeDimension(journeyType),
+                            Map.entry(MFA_METHOD_TYPE.getValue(), mfaMethodType.getValue())));
         }
 
         codeStorageService.deleteIncorrectMfaCodeAttemptsCount(emailAddress);
