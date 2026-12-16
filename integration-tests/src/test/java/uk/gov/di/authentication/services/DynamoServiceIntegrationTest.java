@@ -77,7 +77,7 @@ class DynamoServiceIntegrationTest {
     @Test
     void getOrGenerateSaltShouldReturnExistingSaltWhenOneExists() {
         userStore.signUp(TEST_EMAIL, "password-1", new Subject());
-        byte[] existingSalt = userStore.addSalt(TEST_EMAIL);
+        byte[] existingSalt = userStore.getOrGenerateSalt(TEST_EMAIL);
 
         UserProfile userProfile =
                 dynamoService.getUserProfileByEmailMaybe(TEST_EMAIL).orElseThrow();
@@ -121,7 +121,7 @@ class DynamoServiceIntegrationTest {
     @Test
     void shouldUpdateEmailAndDeletePreviousItemsWithSalt() {
         userStore.signUp(TEST_EMAIL, "password-1", new Subject());
-        userStore.addSalt(TEST_EMAIL);
+        userStore.getOrGenerateSalt(TEST_EMAIL);
 
         UserProfile userProfile =
                 dynamoService.getUserProfileByEmailMaybe(TEST_EMAIL).orElseThrow();

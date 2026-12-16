@@ -74,7 +74,7 @@ class MFAMethodsDeleteHandlerIntegrationTest extends ApiGatewayHandlerIntegratio
     void setUp() {
         handler = new MFAMethodsDeleteHandler(TXMA_ENABLED_CONFIGURATION_SERVICE);
         publicSubjectId = userStore.signUp(EMAIL, PASSWORD);
-        byte[] salt = userStore.addSalt(EMAIL);
+        byte[] salt = userStore.getOrGenerateSalt(EMAIL);
         testInternalSubject =
                 ClientSubjectHelper.calculatePairwiseIdentifier(
                         userStore.getUserProfileFromEmail(EMAIL).get().getSubjectID(),

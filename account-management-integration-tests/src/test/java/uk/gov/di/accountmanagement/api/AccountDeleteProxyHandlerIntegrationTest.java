@@ -81,7 +81,7 @@ class AccountDeleteProxyHandlerIntegrationTest extends ApiGatewayHandlerIntegrat
 
         publicSubjectId = userStore.signUp(TEST_EMAIL, TEST_PASSWORD, SUBJECT);
         userStore.addVerifiedPhoneNumber(TEST_EMAIL, TEST_PHONE_NUMBER);
-        var salt = userStore.addSalt(TEST_EMAIL);
+        var salt = userStore.getOrGenerateSalt(TEST_EMAIL);
         expectedUserId =
                 ClientSubjectHelper.calculatePairwiseIdentifier(
                         SUBJECT.getValue(), INTERNAL_SECTOR_HOST, salt);

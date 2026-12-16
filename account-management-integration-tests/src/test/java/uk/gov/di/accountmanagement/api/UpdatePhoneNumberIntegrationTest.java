@@ -167,7 +167,7 @@ class UpdatePhoneNumberIntegrationTest extends ApiGatewayHandlerIntegrationTest 
 
     private String setupUserAndRetrieveInternalCommonSubId() {
         userStore.signUp(TEST_EMAIL, "password-1", SUBJECT);
-        byte[] salt = userStore.addSalt(TEST_EMAIL);
+        byte[] salt = userStore.getOrGenerateSalt(TEST_EMAIL);
         var internalCommonSubjectId =
                 ClientSubjectHelper.calculatePairwiseIdentifier(
                         SUBJECT.getValue(), INTERNAl_SECTOR_HOST, salt);

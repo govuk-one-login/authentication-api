@@ -141,7 +141,7 @@ class MFAMethodsPutHandlerIntegrationTest extends ApiGatewayHandlerIntegrationTe
     @BeforeEach
     void setUp() {
         testPublicSubject = userStore.signUp(TEST_EMAIL, TEST_PASSWORD);
-        byte[] salt = userStore.addSalt(TEST_EMAIL);
+        byte[] salt = userStore.getOrGenerateSalt(TEST_EMAIL);
         var userProfileMaybe = userStore.getUserProfileFromEmail(TEST_EMAIL);
         var userProfile =
                 userProfileMaybe.orElseThrow(

@@ -10,6 +10,7 @@ import java.util.List;
 public record CheckUserExistsResponse(
         @SerializedName("email") @Expose String email,
         @SerializedName("doesUserExist") @Expose boolean doesUserExist,
+        @SerializedName("internalCommonSubjectId") @Expose String internalCommonSubjectId,
         @SerializedName("mfaMethodType") @Expose MFAMethodType mfaMethodType,
         @SerializedName("phoneNumberLastThree") @Expose String phoneNumberLastThree,
         @SerializedName("lockoutInformation") @Expose List<LockoutInformation> lockoutInformation,

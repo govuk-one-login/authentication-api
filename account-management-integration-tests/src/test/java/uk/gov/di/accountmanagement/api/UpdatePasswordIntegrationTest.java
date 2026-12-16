@@ -157,7 +157,7 @@ public class UpdatePasswordIntegrationTest extends ApiGatewayHandlerIntegrationT
 
     private String setupUserAndRetrieveInternalCommonSubId(String password) {
         userStore.signUp(TEST_EMAIL, password, SUBJECT);
-        byte[] salt = userStore.addSalt(TEST_EMAIL);
+        byte[] salt = userStore.getOrGenerateSalt(TEST_EMAIL);
         var internalCommonSubjectId =
                 ClientSubjectHelper.calculatePairwiseIdentifier(
                         SUBJECT.getValue(), INTERNAl_SECTOR_HOST, salt);

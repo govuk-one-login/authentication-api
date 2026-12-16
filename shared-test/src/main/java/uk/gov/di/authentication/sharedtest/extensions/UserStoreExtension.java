@@ -222,7 +222,7 @@ public class UserStoreExtension extends DynamoExtension implements AfterEachCall
         return dynamoService.getUserCredentialsFromEmail(email).getMfaMethods();
     }
 
-    public byte[] addSalt(String email) {
+    public byte[] getOrGenerateSalt(String email) {
         UserProfile userProfile = dynamoService.getUserProfileByEmailMaybe(email).orElseThrow();
 
         return dynamoService.getOrGenerateSalt(userProfile);

@@ -403,7 +403,7 @@ class UpdateEmailIntegrationTest extends ApiGatewayHandlerIntegrationTest {
 
     private String setupUserAndRetrieveInternalCommonSubId() {
         userStore.signUp(EXISTING_EMAIL_ADDRESS, "password-1", SUBJECT);
-        byte[] salt = userStore.addSalt(EXISTING_EMAIL_ADDRESS);
+        byte[] salt = userStore.getOrGenerateSalt(EXISTING_EMAIL_ADDRESS);
         var internalCommonSubjectId =
                 ClientSubjectHelper.calculatePairwiseIdentifier(
                         SUBJECT.getValue(), INTERNAl_SECTOR_HOST, salt);

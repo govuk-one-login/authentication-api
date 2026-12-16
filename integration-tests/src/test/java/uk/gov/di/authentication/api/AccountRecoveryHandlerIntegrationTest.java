@@ -48,7 +48,7 @@ class AccountRecoveryHandlerIntegrationTest extends ApiGatewayHandlerIntegration
     @Test
     void shouldNotBePermittedForAccountRecoveryWhenBlockIsPresent() {
         userStore.signUp(EMAIL, "password-1", SUBJECT);
-        var salt = userStore.addSalt(EMAIL);
+        var salt = userStore.getOrGenerateSalt(EMAIL);
         var internalCommonSubjectId =
                 ClientSubjectHelper.calculatePairwiseIdentifier(
                         SUBJECT.getValue(), INTERNAl_SECTOR_HOST, salt);
