@@ -53,6 +53,7 @@ public enum CloudwatchMetrics {
     PASSWORD_RESET_SUCCESSFULLY("PasswordResetSuccessfully"),
     CORRECT_EMAIL_CODE_ENTERED("CorrectEmailCodeEntered"),
     INCORRECT_EMAIL_CODE_ENTERED("IncorrectEmailCodeEntered"),
+    CORRECT_MFA_CODE_ENTERED("CorrectMfaCodeEntered"),
     AUTH_CODE_ISSUED("AuthCodeIssued"),
     ENHANCED_AUTH_CODE_BLOCKED("EnhancedAuthCodeBlocked"),
     GUARDRAIL_PREVENTED_INACTIVE_ACCOUNT_DELETION("GuardrailPreventedInactiveAccountDeletion"),

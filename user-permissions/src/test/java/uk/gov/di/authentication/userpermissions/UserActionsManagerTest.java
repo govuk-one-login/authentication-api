@@ -643,6 +643,12 @@ class UserActionsManagerTest {
             verify(authSessionService).updateSession(captor.capture());
             AuthSessionItem capturedSession = captor.getValue();
             assertTrue(capturedSession.getHasVerifiedWithMfa());
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.CORRECT_MFA_CODE_ENTERED,
+                            Map.ofEntries(
+                                    Map.entry("Environment", ENV),
+                                    Map.entry("MfaMethodType", "SMS")));
             assertTrue(result.isSuccess());
         }
     }
@@ -886,6 +892,12 @@ class UserActionsManagerTest {
             verify(authSessionService).updateSession(captor.capture());
             AuthSessionItem capturedSession = captor.getValue();
             assertTrue(capturedSession.getHasVerifiedWithMfa());
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.CORRECT_MFA_CODE_ENTERED,
+                            Map.ofEntries(
+                                    Map.entry("Environment", ENV),
+                                    Map.entry("MfaMethodType", "AUTH_APP")));
             assertTrue(result.isSuccess());
         }
     }

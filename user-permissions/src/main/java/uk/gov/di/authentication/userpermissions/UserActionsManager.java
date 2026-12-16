@@ -12,6 +12,7 @@ import uk.gov.di.authentication.shared.entity.CredentialTrustLevel;
 import uk.gov.di.authentication.shared.entity.JourneyType;
 import uk.gov.di.authentication.shared.entity.NotificationType;
 import uk.gov.di.authentication.shared.entity.Result;
+import uk.gov.di.authentication.shared.entity.mfa.MFAMethodType;
 import uk.gov.di.authentication.shared.helpers.NowHelper;
 import uk.gov.di.authentication.shared.services.AuthSessionService;
 import uk.gov.di.authentication.shared.services.AuthenticationAttemptsService;
@@ -402,6 +403,7 @@ public class UserActionsManager {
     public Result<TrackingError, Void> correctSmsOtpReceived(PermissionContext permissionContext) {
         var updatedSession = permissionContext.authSessionItem().withHasVerifiedWithMfa(true);
         getAuthSessionService().updateSession(updatedSession);
+        emitCorrectMfaCodeMetric(MFAMethodType.SMS);
         return Result.success(null);
     }
 
@@ -413,7 +415,19 @@ public class UserActionsManager {
             PermissionContext permissionContext) {
         var updatedSession = permissionContext.authSessionItem().withHasVerifiedWithMfa(true);
         getAuthSessionService().updateSession(updatedSession);
+        emitCorrectMfaCodeMetric(MFAMethodType.AUTH_APP);
         return Result.success(null);
+    }
+
+    private void emitCorrectMfaCodeMetric(MFAMethodType mfaMethodType) {
+        var metricDimensions =
+                Map.ofEntries(
+                        environmentDimension(configurationService.getEnvironment()),
+                        Map.entry(
+                                CloudwatchMetricDimensions.MFA_METHOD_TYPE.getValue(),
+                                mfaMethodType.getValue()));
+        getCloudwatchMetricsService()
+                .incrementCounter(CloudwatchMetrics.CORRECT_MFA_CODE_ENTERED, metricDimensions);
     }
 
     public Result<TrackingError, Void> correctPasskeyReceived(PermissionContext permissionContext) {
