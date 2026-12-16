@@ -946,6 +946,13 @@ class UserActionsManagerTest {
             verify(authSessionService).updateSession(captor.capture());
             AuthSessionItem capturedSession = captor.getValue();
             assertEquals(EMAIL, capturedSession.getResetPasswordEmailCodeVerified());
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.CORRECT_EMAIL_CODE_ENTERED,
+                            Map.ofEntries(
+                                    Map.entry("Environment", ENV),
+                                    Map.entry(
+                                            "JourneyType", JourneyType.PASSWORD_RESET.getValue())));
             assertTrue(result.isSuccess());
         }
     }
@@ -1021,6 +1028,13 @@ class UserActionsManagerTest {
             verify(authSessionService).updateSession(captor.capture());
             AuthSessionItem capturedSession = captor.getValue();
             assertNull(capturedSession.getResetPasswordEmailCodeVerified());
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.INCORRECT_EMAIL_CODE_ENTERED,
+                            Map.ofEntries(
+                                    Map.entry("Environment", ENV),
+                                    Map.entry(
+                                            "JourneyType", JourneyType.PASSWORD_RESET.getValue())));
             assertTrue(result.isSuccess());
         }
     }

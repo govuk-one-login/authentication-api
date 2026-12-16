@@ -438,6 +438,12 @@ public class UserActionsManager {
         var updatedSession =
                 permissionContext.authSessionItem().withResetPasswordEmailCodeVerified(email);
         getAuthSessionService().updateSession(updatedSession);
+        var metricDimensions =
+                Map.ofEntries(
+                        environmentDimension(configurationService.getEnvironment()),
+                        journeyTypeDimension(JourneyType.PASSWORD_RESET));
+        getCloudwatchMetricsService()
+                .incrementCounter(CloudwatchMetrics.CORRECT_EMAIL_CODE_ENTERED, metricDimensions);
         return Result.emptySuccess();
     }
 
@@ -462,6 +468,12 @@ public class UserActionsManager {
         var updatedSession =
                 permissionContext.authSessionItem().withResetPasswordEmailCodeVerified(null);
         getAuthSessionService().updateSession(updatedSession);
+        var metricDimensions =
+                Map.ofEntries(
+                        environmentDimension(configurationService.getEnvironment()),
+                        journeyTypeDimension(JourneyType.PASSWORD_RESET));
+        getCloudwatchMetricsService()
+                .incrementCounter(CloudwatchMetrics.INCORRECT_EMAIL_CODE_ENTERED, metricDimensions);
         return Result.emptySuccess();
     }
 
