@@ -411,7 +411,8 @@ public class VerifyMfaCodeHandler extends BaseFrontendHandler<VerifyMfaCodeReque
                         CountType.ENTER_MFA_CODE);
             }
 
-            if (errorResponse.equals(ErrorResponse.INVALID_AUTH_APP_CODE_ENTERED)) {
+            if (errorResponse.equals(ErrorResponse.INVALID_AUTH_APP_CODE_ENTERED)
+                    || errorResponse.equals(ErrorResponse.INVALID_PHONE_CODE_ENTERED)) {
                 cloudwatchMetricsService.incrementCounter(
                         CloudwatchMetrics.INCORRECT_MFA_CODE_ENTERED,
                         Map.ofEntries(
@@ -419,7 +420,7 @@ public class VerifyMfaCodeHandler extends BaseFrontendHandler<VerifyMfaCodeReque
                                 journeyTypeDimension(codeRequest.getJourneyType()),
                                 Map.entry(
                                         MFA_METHOD_TYPE.getValue(),
-                                        MFAMethodType.AUTH_APP.getValue())));
+                                        codeRequest.getMfaMethodType().getValue())));
             }
 
             auditFailure(codeRequest, errorResponse, authSession, auditContext, activeMfaMethod);

@@ -1320,7 +1320,14 @@ class VerifyMfaCodeHandlerTest {
             verify(codeStorageService, never())
                     .saveBlockedForEmail(EMAIL, CODE_BLOCKED_KEY_PREFIX, 900L);
             verify(codeStorageService, never()).deleteIncorrectMfaCodeAttemptsCount(EMAIL);
-            verifyNoInteractions(cloudwatchMetricsService);
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.INCORRECT_MFA_CODE_ENTERED,
+                            Map.ofEntries(
+                                    Map.entry("Environment", "test"),
+                                    Map.entry("JourneyType", journeyType.getValue()),
+                                    Map.entry("MfaMethodType", "SMS")));
+            verifyNoMoreInteractions(cloudwatchMetricsService);
 
             ArgumentCaptor<AuditService.MetadataPair[]> metadataCaptor =
                     ArgumentCaptor.forClass(AuditService.MetadataPair[].class);
