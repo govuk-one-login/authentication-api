@@ -721,6 +721,16 @@ public class VerifyCodeHandler extends BaseFrontendHandler<VerifyCodeRequest>
                     TOO_MANY_EMAIL_CODES_FOR_MFA_RESET_ENTERED:
                 if (journeyType != REAUTHENTICATION) {
                     blockCodeForSession(authSession, codeBlockedKeyPrefix);
+                    if (errorResponse == ErrorResponse.TOO_MANY_INVALID_MFA_OTPS_ENTERED) {
+                        cloudwatchMetricsService.incrementCounter(
+                                CloudwatchMetrics.LOCKED_OUT_DUE_TO_TOO_MANY_INCORRECT_MFA_CODES,
+                                Map.ofEntries(
+                                        environmentDimension(configurationService.getEnvironment()),
+                                        journeyTypeDimension(journeyType),
+                                        Map.entry(
+                                                MFA_METHOD_TYPE.getValue(),
+                                                MFAMethodType.SMS.getValue())));
+                    }
                 }
                 resetIncorrectMfaCodeAttemptsCount(authSession);
                 auditableEvent = FrontendAuditableEvent.AUTH_CODE_MAX_RETRIES_REACHED;
