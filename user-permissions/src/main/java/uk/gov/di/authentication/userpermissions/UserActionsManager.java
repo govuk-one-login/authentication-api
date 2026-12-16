@@ -114,12 +114,13 @@ public class UserActionsManager {
                             permissionContext, journeyType, CountType.REQUEST_PASSWORD_RESET_CODE);
             if (authenticationAttemptsPasswordResetCount.isPresent()) {
                 LOG.info(
-                        "Password reset email request count consistency: journey type: {}, auth session count: {}, authentication attempts count: {}, match: {}",
+                        "Password reset email request count consistency: journey type: {}, auth session count: {}, authentication attempts count: {}, match: {}, is_smoke_test: {}",
                         journeyType,
                         authSessionPasswordResetCount,
                         authenticationAttemptsPasswordResetCount.get(),
                         authSessionPasswordResetCount
-                                == authenticationAttemptsPasswordResetCount.get());
+                                == authenticationAttemptsPasswordResetCount.get(),
+                        permissionContext.authSessionItem().getIsSmokeTest());
             }
 
             if (authSessionPasswordResetCount >= configurationService.getCodeMaxRetries()) {
@@ -160,12 +161,13 @@ public class UserActionsManager {
 
         if (authenticationAttemptsEmailCodeRequestCount.isPresent()) {
             LOG.info(
-                    "Email Code request count consistency: journey type: {}, auth session count: {}, authentication attempts count: {}, match: {}",
+                    "Email Code request count consistency: journey type: {}, auth session count: {}, authentication attempts count: {}, match: {}, is_smoke_test: {}",
                     journeyType,
                     authSessionEmailCodeRequestCount,
                     authenticationAttemptsEmailCodeRequestCount.get(),
                     authSessionEmailCodeRequestCount
-                            == authenticationAttemptsEmailCodeRequestCount.get());
+                            == authenticationAttemptsEmailCodeRequestCount.get(),
+                    permissionContext.authSessionItem().getIsSmokeTest());
         }
 
         if (authSessionEmailCodeRequestCount >= configurationService.getCodeMaxRetries()) {
@@ -318,11 +320,12 @@ public class UserActionsManager {
 
         if (authenticationAttemptsCodeRequestCount.isPresent()) {
             LOG.info(
-                    "SMS Code request count consistency: journey type: {}, auth session count: {}, authentication attempts count: {}, match: {}",
+                    "SMS Code request count consistency: journey type: {}, auth session count: {}, authentication attempts count: {}, match: {}, is_smoke_test: {}",
                     journeyType,
                     authSessionCodeRequestCount,
                     authenticationAttemptsCodeRequestCount.get(),
-                    authSessionCodeRequestCount == authenticationAttemptsCodeRequestCount.get());
+                    authSessionCodeRequestCount == authenticationAttemptsCodeRequestCount.get(),
+                    permissionContext.authSessionItem().getIsSmokeTest());
         }
 
         if (authSessionCodeRequestCount >= configurationService.getCodeMaxRetries()) {
