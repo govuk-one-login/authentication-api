@@ -26,6 +26,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.Optional;
 
+import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.environmentDimension;
+import static uk.gov.di.authentication.shared.domain.CloudwatchMetricDimensions.journeyTypeDimension;
 import static uk.gov.di.authentication.shared.entity.NotificationType.RESET_PASSWORD_WITH_CODE;
 import static uk.gov.di.authentication.shared.entity.NotificationType.VERIFY_CHANGE_HOW_GET_SECURITY_CODES;
 import static uk.gov.di.authentication.shared.entity.NotificationType.VERIFY_EMAIL;
@@ -206,8 +208,7 @@ public class UserActionsManager {
             JourneyType journeyType, PermissionContext permissionContext) {
         var metricDimensions =
                 Map.ofEntries(
-                        CloudwatchMetricDimensions.environmentDimension(
-                                configurationService.getEnvironment()),
+                        environmentDimension(configurationService.getEnvironment()),
                         CloudwatchMetricDimensions.journeyTypeDimension(journeyType));
         getCloudwatchMetricsService()
                 .incrementCounter(CloudwatchMetrics.INCORRECT_PASSWORD_ENTERED, metricDimensions);
@@ -258,9 +259,8 @@ public class UserActionsManager {
             PermissionContext permissionContext, JourneyType journeyType) {
         var metricDimensions =
                 Map.ofEntries(
-                        CloudwatchMetricDimensions.environmentDimension(
-                                configurationService.getEnvironment()),
-                        CloudwatchMetricDimensions.journeyTypeDimension(journeyType));
+                        environmentDimension(configurationService.getEnvironment()),
+                        journeyTypeDimension(journeyType));
         getCloudwatchMetricsService()
                 .incrementCounter(CloudwatchMetrics.CORRECT_PASSWORD_ENTERED, metricDimensions);
         var updatedSession = permissionContext.authSessionItem().withHasVerifiedWithPassword(true);
@@ -278,6 +278,13 @@ public class UserActionsManager {
 
         var updatedSession = permissionContext.authSessionItem().withHasVerifiedWithPassword(true);
         getAuthSessionService().updateSession(updatedSession);
+
+        getCloudwatchMetricsService()
+                .incrementCounter(
+                        CloudwatchMetrics.PASSWORD_RESET_SUCCESSFULLY,
+                        Map.ofEntries(
+                                environmentDimension(configurationService.getEnvironment()),
+                                journeyTypeDimension(journeyType)));
 
         return Result.success(null);
     }
@@ -302,8 +309,7 @@ public class UserActionsManager {
         if (authSessionCodeRequestCount > 1) {
             var dimensions =
                     Map.ofEntries(
-                            CloudwatchMetricDimensions.environmentDimension(
-                                    configurationService.getEnvironment()),
+                            environmentDimension(configurationService.getEnvironment()),
                             CloudwatchMetricDimensions.journeyTypeDimension(journeyType),
                             Map.entry("SendCount", String.valueOf(authSessionCodeRequestCount)));
             getCloudwatchMetricsService()

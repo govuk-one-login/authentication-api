@@ -142,6 +142,13 @@ class UserActionsManagerTest {
                             EMAIL,
                             CodeStorageService.PASSWORD_BLOCKED_KEY_PREFIX
                                     + JourneyType.PASSWORD_RESET);
+            var expectedDimensions =
+                    Map.ofEntries(
+                            Map.entry("Environment", "test"),
+                            Map.entry("JourneyType", JourneyType.PASSWORD_RESET.getValue()));
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.PASSWORD_RESET_SUCCESSFULLY, expectedDimensions);
             assertTrue(result.isSuccess());
         }
 
@@ -154,6 +161,13 @@ class UserActionsManagerTest {
                     .deleteBlockForEmail(
                             EMAIL,
                             CodeStorageService.PASSWORD_BLOCKED_KEY_PREFIX + JourneyType.SIGN_IN);
+            var expectedDimensions =
+                    Map.ofEntries(
+                            Map.entry("Environment", "test"),
+                            Map.entry("JourneyType", JourneyType.SIGN_IN.getValue()));
+            verify(cloudwatchMetricsService)
+                    .incrementCounter(
+                            CloudwatchMetrics.PASSWORD_RESET_SUCCESSFULLY, expectedDimensions);
             assertTrue(result.isSuccess());
         }
 
@@ -163,7 +177,8 @@ class UserActionsManagerTest {
             ArgumentCaptor<AuthSessionItem> captor = ArgumentCaptor.forClass(AuthSessionItem.class);
 
             // Act
-            var result = userActionsManager.passwordReset(null, permissionContext);
+            var result =
+                    userActionsManager.passwordReset(JourneyType.PASSWORD_RESET, permissionContext);
 
             // Assert
             verify(authSessionService).updateSession(captor.capture());
