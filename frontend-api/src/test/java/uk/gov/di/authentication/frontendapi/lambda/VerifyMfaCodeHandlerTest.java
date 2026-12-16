@@ -1747,7 +1747,8 @@ class VerifyMfaCodeHandlerTest {
         // Assert
         assertThat(result, hasStatus(204));
         verify(userActionsManager)
-                .correctSmsOtpReceived(argThat(pc -> pc.authSessionItem() != null));
+                .correctSmsOtpReceived(
+                        argThat(pc -> pc.authSessionItem() != null), eq(JourneyType.SIGN_IN));
     }
 
     @Test
@@ -1768,7 +1769,8 @@ class VerifyMfaCodeHandlerTest {
         // Assert
         assertThat(result, hasStatus(204));
         verify(userActionsManager)
-                .correctAuthAppOtpReceived(argThat(pc -> pc.authSessionItem() != null));
+                .correctAuthAppOtpReceived(
+                        argThat(pc -> pc.authSessionItem() != null), eq(JourneyType.SIGN_IN));
     }
 
     private AuthCodeVerified captureAuthCodeVerifiedEvent() {

@@ -400,10 +400,11 @@ public class UserActionsManager {
         return Result.success(null);
     }
 
-    public Result<TrackingError, Void> correctSmsOtpReceived(PermissionContext permissionContext) {
+    public Result<TrackingError, Void> correctSmsOtpReceived(
+            PermissionContext permissionContext, JourneyType journeyType) {
         var updatedSession = permissionContext.authSessionItem().withHasVerifiedWithMfa(true);
         getAuthSessionService().updateSession(updatedSession);
-        emitCorrectMfaCodeMetric(MFAMethodType.SMS);
+        emitCorrectMfaCodeMetric(MFAMethodType.SMS, journeyType);
         return Result.success(null);
     }
 
@@ -412,17 +413,18 @@ public class UserActionsManager {
     }
 
     public Result<TrackingError, Void> correctAuthAppOtpReceived(
-            PermissionContext permissionContext) {
+            PermissionContext permissionContext, JourneyType journeyType) {
         var updatedSession = permissionContext.authSessionItem().withHasVerifiedWithMfa(true);
         getAuthSessionService().updateSession(updatedSession);
-        emitCorrectMfaCodeMetric(MFAMethodType.AUTH_APP);
+        emitCorrectMfaCodeMetric(MFAMethodType.AUTH_APP, journeyType);
         return Result.success(null);
     }
 
-    private void emitCorrectMfaCodeMetric(MFAMethodType mfaMethodType) {
+    private void emitCorrectMfaCodeMetric(MFAMethodType mfaMethodType, JourneyType journeyType) {
         var metricDimensions =
                 Map.ofEntries(
                         environmentDimension(configurationService.getEnvironment()),
+                        journeyTypeDimension(journeyType),
                         Map.entry(
                                 CloudwatchMetricDimensions.MFA_METHOD_TYPE.getValue(),
                                 mfaMethodType.getValue()));

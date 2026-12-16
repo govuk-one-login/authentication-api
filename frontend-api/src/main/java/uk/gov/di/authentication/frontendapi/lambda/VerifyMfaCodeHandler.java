@@ -617,9 +617,11 @@ public class VerifyMfaCodeHandler extends BaseFrontendHandler<VerifyMfaCodeReque
         PermissionContext permissionContext =
                 PermissionContext.builder().withAuthSessionItem(authSession).build();
         if (codeRequest.getMfaMethodType() == MFAMethodType.SMS) {
-            userActionsManager.correctSmsOtpReceived(permissionContext);
+            userActionsManager.correctSmsOtpReceived(
+                    permissionContext, codeRequest.getJourneyType());
         } else if (codeRequest.getMfaMethodType() == MFAMethodType.AUTH_APP) {
-            userActionsManager.correctAuthAppOtpReceived(permissionContext);
+            userActionsManager.correctAuthAppOtpReceived(
+                    permissionContext, codeRequest.getJourneyType());
         }
     }
 

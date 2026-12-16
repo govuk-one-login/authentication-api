@@ -547,7 +547,7 @@ public class VerifyCodeHandler extends BaseFrontendHandler<VerifyCodeRequest>
             LOG.info("Setting hasVerifiedWithMfa to true");
             var permissionContext =
                     PermissionContext.builder().withAuthSessionItem(authSession).build();
-            userActionsManager.correctSmsOtpReceived(permissionContext);
+            userActionsManager.correctSmsOtpReceived(permissionContext, journeyType);
 
             authSessionService.updateSession(
                     authSession

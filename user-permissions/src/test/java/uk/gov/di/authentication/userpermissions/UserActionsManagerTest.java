@@ -635,9 +635,10 @@ class UserActionsManagerTest {
         void correctSmsOtpReceivedShouldSetHasVerifiedWithMfaToTrue() {
             // Arrange
             ArgumentCaptor<AuthSessionItem> captor = ArgumentCaptor.forClass(AuthSessionItem.class);
+            var journeyType = JourneyType.SIGN_IN;
 
             // Act
-            var result = userActionsManager.correctSmsOtpReceived(permissionContext);
+            var result = userActionsManager.correctSmsOtpReceived(permissionContext, journeyType);
 
             // Assert
             verify(authSessionService).updateSession(captor.capture());
@@ -648,6 +649,7 @@ class UserActionsManagerTest {
                             CloudwatchMetrics.CORRECT_MFA_CODE_ENTERED,
                             Map.ofEntries(
                                     Map.entry("Environment", ENV),
+                                    Map.entry("JourneyType", journeyType.getValue()),
                                     Map.entry("MfaMethodType", "SMS")));
             assertTrue(result.isSuccess());
         }
@@ -884,9 +886,11 @@ class UserActionsManagerTest {
         void correctAuthAppOtpReceivedShouldSetHasVerifiedWithMfaToTrue() {
             // Arrange
             ArgumentCaptor<AuthSessionItem> captor = ArgumentCaptor.forClass(AuthSessionItem.class);
+            var journeyType = JourneyType.SIGN_IN;
 
             // Act
-            var result = userActionsManager.correctAuthAppOtpReceived(permissionContext);
+            var result =
+                    userActionsManager.correctAuthAppOtpReceived(permissionContext, journeyType);
 
             // Assert
             verify(authSessionService).updateSession(captor.capture());
@@ -897,6 +901,7 @@ class UserActionsManagerTest {
                             CloudwatchMetrics.CORRECT_MFA_CODE_ENTERED,
                             Map.ofEntries(
                                     Map.entry("Environment", ENV),
+                                    Map.entry("JourneyType", journeyType.getValue()),
                                     Map.entry("MfaMethodType", "AUTH_APP")));
             assertTrue(result.isSuccess());
         }
@@ -1076,9 +1081,10 @@ class UserActionsManagerTest {
             assertTrue(userActionsManager.sentSmsOtpNotification(journeyType, context).isSuccess());
             assertTrue(
                     userActionsManager.incorrectSmsOtpReceived(journeyType, context).isSuccess());
-            assertTrue(userActionsManager.correctSmsOtpReceived(context).isSuccess());
+            assertTrue(userActionsManager.correctSmsOtpReceived(context, journeyType).isSuccess());
             assertTrue(userActionsManager.incorrectAuthAppOtpReceived().isSuccess());
-            assertTrue(userActionsManager.correctAuthAppOtpReceived(context).isSuccess());
+            assertTrue(
+                    userActionsManager.correctAuthAppOtpReceived(context, journeyType).isSuccess());
         }
     }
 }
