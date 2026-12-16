@@ -253,6 +253,10 @@ public class UserActionsManager {
     public Result<TrackingError, Void> createdPassword(PermissionContext permissionContext) {
         var updatedSession = permissionContext.authSessionItem().withHasVerifiedWithPassword(true);
         getAuthSessionService().updateSession(updatedSession);
+        getCloudwatchMetricsService()
+                .incrementCounter(
+                        CloudwatchMetrics.ACCOUNT_PARTIALLY_CREATED,
+                        Map.ofEntries(environmentDimension(configurationService.getEnvironment())));
         return Result.success(null);
     }
 
