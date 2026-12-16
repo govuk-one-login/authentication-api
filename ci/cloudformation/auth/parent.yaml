@@ -536,7 +536,7 @@ Mappings:
       argon2MemoryInKibibytes: "32768"
       argon2Iterations: "2"
       argon2Parallelism: "1"
-      passwordRehashOnLoginEnabled: "false"
+      passwordRehashOnLoginEnabled: "true"
       relyingPartyId: build.account.gov.uk
       notifyApiKey: "{{resolve:secretsmanager:/deploy/build/notify_api_key::::88dfad9b-5546-41de-90bf-09b951d346f6}}"
       passkeyPromptSuppressionInMinutes: 10080
@@ -761,7 +761,7 @@ Mappings:
       argon2MemoryInKibibytes: "32768"
       argon2Iterations: "2"
       argon2Parallelism: "1"
-      passwordRehashOnLoginEnabled: "false"
+      passwordRehashOnLoginEnabled: "true"
       relyingPartyId: account.gov.uk
       notifyApiKey: "{{resolve:secretsmanager:/deploy/production/notify_api_key::::abdafb0d-3126-4647-87b2-7428292d6bed}}"
       passkeyPromptSuppressionInMinutes: 10080
