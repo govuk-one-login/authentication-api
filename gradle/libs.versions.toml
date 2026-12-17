@@ -16,8 +16,8 @@ apacheCommonsPool = "org.apache.commons:commons-pool2:2.13.1"
 apacheCommonsValidator = "commons-validator:commons-validator:1.11.0"
 apacheHttpClient = "org.apache.httpcomponents:httpclient:4.5.14"
 apacheHttpComponents = "org.apache.httpcomponents.core5:httpcore5:5.4.3"
-approvalTests = "com.approvaltests:approvaltests:31.0.0"
-awaitility = "org.awaitility:awaitility:4.3.0"
+approvalTests = "com.approvaltests:approvaltests:32.2.0"
+awaitility = "org.awaitility:awaitility:4.4.0"
 awsCloudwatchEmf = "software.amazon.cloudwatchlogs:aws-embedded-metrics:4.2.0"
 awsCloudwatch = { module = "software.amazon.awssdk:cloudwatch", version.ref = "awsSdk" }
 awsDynamoDbBase = { module = "software.amazon.awssdk:dynamodb", version.ref = "awsSdk" }
@@ -45,7 +45,7 @@ jetbrainsAnnotations = "org.jetbrains:annotations:26.1.0"
 jetbrainsKotlin = "org.jetbrains.kotlin:kotlin-stdlib:2.4.0"
 jettyServer = "org.eclipse.jetty:jetty-server:12.0.36"
 jgit = "org.eclipse.jgit:org.eclipse.jgit:7.7.1.202607240634-r"
-jsonAssertJ = "net.javacrumbs.json-unit:json-unit-assertj:6.0.1"
+jsonAssertJ = "net.javacrumbs.json-unit:json-unit-assertj:6.4.1"
 junitPlatform = "org.junit.platform:junit-platform-launcher:6.1.2"
 jupiterApi = { module = "org.junit.jupiter:junit-jupiter-api", version.ref = "junit" }
 jupiterEngine = { module = "org.junit.jupiter:junit-jupiter-engine", version.ref = "junit" }
@@ -53,7 +53,7 @@ jupiterParams = { module = "org.junit.jupiter:junit-jupiter-params", version.ref
 lettuceCore = "io.lettuce:lettuce-core:7.6.0.RELEASE"
 libphonenumber = "com.googlecode.libphonenumber:libphonenumber:9.0.45"
 log4jJsonTemplate = "org.apache.logging.log4j:log4j-layout-template-json:2.26.1"
-mockitoCore = "org.mockito:mockito-core:5.23.0"
+mockitoCore = "org.mockito:mockito-core:5.25.0"
 nimbusJwt = "com.nimbusds:nimbus-jose-jwt:10.9.1"
 nimbusOidc = "com.nimbusds:oauth2-oidc-sdk:11.22.2"
 openTelemetryBom = "io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom-alpha:2.33.1-alpha"
