@@ -1,6 +1,6 @@
 # Create a new IAM role for cross account access
 locals {
-  allowed_environments     = ["dev", "build", "staging"]
+  allowed_environments     = ["dev", "authdev1", "authdev2", "build", "staging"]
   allow_cross_account_role = contains(local.allowed_environments, var.environment)
 }
 
