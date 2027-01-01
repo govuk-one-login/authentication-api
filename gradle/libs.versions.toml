@@ -1,5 +1,5 @@
 [versions]
-awsSdk = "2.51.3"
+awsSdk = "2.61.7"
 junit = "6.1.2"
 pact = "4.7.0"
 spotbugs = "4.10.4"
@@ -24,7 +24,7 @@ awsDynamoDbBase = { module = "software.amazon.awssdk:dynamodb", version.ref = "a
 awsDynamoDbEnhanced = { module = "software.amazon.awssdk:dynamodb-enhanced", version.ref = "awsSdk" }
 awsLambdaBase = { module = "software.amazon.awssdk:lambda", version.ref = "awsSdk" }
 awsLambdaCore = "com.amazonaws:aws-lambda-java-core:1.4.0"
-awsLambdaEvents = "com.amazonaws:aws-lambda-java-events:3.16.1"
+awsLambdaEvents = "com.amazonaws:aws-lambda-java-events:3.17.0"
 awsLambdaLog4j = "com.amazonaws:aws-lambda-java-log4j2:1.6.2"
 awsLambdaTests = "com.amazonaws:aws-lambda-java-tests:1.1.2"
 awsKms = { module = "software.amazon.awssdk:kms", version.ref = "awsSdk" }
